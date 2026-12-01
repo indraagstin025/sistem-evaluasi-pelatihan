@@ -68,11 +68,15 @@ export default function FormWawancaraPesertaPage({
     success: boolean;
     data?: any;
     canEditWawancara?: boolean;
+    penilaiNama?: string;
   }>(apiUrl);
 
   const [peserta, setPeserta] = useState<any>(cached?.data?.data ?? null);
   const [canEditWawancara, setCanEditWawancara] = useState(
     Boolean(cached?.data?.canEditWawancara)
+  );
+  const [penilaiNama, setPenilaiNama] = useState<string>(
+    cached?.data?.penilaiNama || 'Penilai'
   );
   const [loading, setLoading] = useState(!cached?.data?.data);
   const [saving, setSaving] = useState(false);
@@ -96,6 +100,7 @@ export default function FormWawancaraPesertaPage({
         success: boolean;
         data?: any;
         canEditWawancara?: boolean;
+        penilaiNama?: string;
         error?: string;
       }>(apiUrl, { force: options?.force });
       if (!json.success) {
@@ -109,6 +114,7 @@ export default function FormWawancaraPesertaPage({
       const p = json.data;
       setPeserta(p);
       setCanEditWawancara(Boolean(json.canEditWawancara));
+      if (json.penilaiNama) setPenilaiNama(json.penilaiNama);
       if (!options?.silent) {
         setDrafts(buildInitialDrafts(p));
       }
@@ -253,16 +259,37 @@ export default function FormWawancaraPesertaPage({
   const proper = peserta.inovasiProper;
   const surveyL = peserta.hasil?.rataSurveiL;
   const isSelesaiLengkap = Boolean(proper && peserta.wawancaraSelesaiAt);
+  const namaAksiPerubahan = proper?.judulProper || peserta.judulAksiPerubahan || '-';
+  const alumniSurveyList: any[] = Array.isArray(peserta.survey)
+    ? peserta.survey.filter((s: any) => s.responden === 'alumni')
+    : [];
+  const jawabanSurveiRows = [
+    {
+      kode: 'L4_01',
+      pertanyaan: 'Target Aksi Perubahan dalam jangka panjang tercapai',
+      skor: alumniSurveyList.find((s) => s.kode === 'L4_01')?.skor ?? null,
+    },
+    {
+      kode: 'L4_02',
+      pertanyaan: 'Seluruh tujuan Aksi Perubahan dapat tercapai',
+      skor: alumniSurveyList.find((s) => s.kode === 'L4_02')?.skor ?? null,
+    },
+    {
+      kode: 'L4_03',
+      pertanyaan: 'Manfaat Aksi Perubahan',
+      skor: alumniSurveyList.find((s) => s.kode === 'L4_03')?.skor ?? null,
+    },
+  ];
 
   return (
     <div className="space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href={`/kegiatan/${params.id}/wawancara`}
+          href={`/kegiatan/${params.id}/pantau-wawancara`}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 transition hover:text-zinc-950"
         >
           <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Kembali ke Daftar Wawancara</span>
+          <span>Kembali ke Pantau Wawancara</span>
         </Link>
 
         {peserta.tim?.linkMeeting && (
@@ -288,20 +315,20 @@ export default function FormWawancaraPesertaPage({
         <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-4 lg:flex-row lg:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-zinc-400 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-800">
+              <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-800">
                 {peserta.tim?.namaTim || peserta.namaTimExcel || 'Belum Dibagi ke Tim'}
               </span>
               {isSelesaiLengkap ? (
-                <span className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] font-medium text-white">
-                  <CheckCircledIcon className="h-3 w-3" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
+                  <CheckCircledIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
                   Selesai
                 </span>
               ) : !proper ? (
-                <span className="rounded border border-zinc-400 bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-900">
+                <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
                   Belum Unggah Proper
                 </span>
               ) : (
-                <span className="rounded border border-zinc-400 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-800">
+                <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
                   Wawancara Belum Selesai
                 </span>
               )}
@@ -319,28 +346,28 @@ export default function FormWawancaraPesertaPage({
           <div className="grid shrink-0 grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5">
               <p className="text-[10px] font-medium text-zinc-600">Survei (L)</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-zinc-950">
+              <p className="mt-1 font-mono text-sm font-semibold text-[#1D4ED8]">
                 {typeof surveyL === 'number' ? surveyL.toFixed(2) : 'Belum dinilai'}
               </p>
               <p className="mt-0.5 text-[10px] text-zinc-500">Rata-rata 3 item</p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5">
               <p className="text-[10px] font-medium text-zinc-600">Wawancara (M)</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-zinc-950">
+              <p className="mt-1 font-mono text-sm font-semibold text-[#087443]">
                 {previewScores.rataM !== null
                   ? previewScores.rataM.toFixed(2)
                   : 'Belum dinilai'}
               </p>
               <p className="mt-0.5 text-[10px] text-zinc-500">Rata-rata 3 kriteria</p>
             </div>
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5">
-              <p className="text-[10px] font-medium text-zinc-600">Nilai Akhir Berbobot</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-zinc-950">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+              <p className="text-[10px] font-semibold text-[#0E5A43]">Nilai Akhir Berbobot</p>
+              <p className="mt-1 font-mono text-sm font-bold text-[#0E5A43]">
                 {previewScores.totalForm !== null
                   ? previewScores.totalForm.toFixed(2)
                   : 'Belum dinilai'}
               </p>
-              <p className="mt-0.5 text-[10px] text-zinc-500">5 kriteria (20/20/20/30/10)</p>
+              <p className="mt-0.5 text-[10px] text-[#0E5A43]">5 kriteria (20/20/20/30/10)</p>
             </div>
           </div>
         </div>
@@ -359,24 +386,26 @@ export default function FormWawancaraPesertaPage({
         </div>
       </section>
 
-      {/* Dokumen Proper & Kondisi Saat Ini dari Unggahan Publik */}
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
+      {/* Informasi Wawancara & Proper dari Peserta (Tautan Publik) */}
+      <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-950">
-              Dokumen Proper (laporan Proyek Perubahan peserta) &amp; Kondisi Saat Ini (dari peserta)
+            <h3 className="text-base font-semibold text-zinc-950">
+              Informasi wawancara
             </h3>
             <p className="mt-0.5 text-xs text-zinc-600">
-              Diunggah peserta melalui tautan publik. Data jangka menengah dan jangka panjang
-              ditampilkan pada Kriteria 1 dan Kriteria 2 di bawah.
+              Penilai: <strong className="font-semibold text-zinc-950">{penilaiNama}</strong>. Data
+              Proper berasal dari unggahan peserta melalui tautan publik; milestone jangka menengah
+              dan jangka panjang tampil pada Kriteria 1 dan Kriteria 2 di bawah.
             </p>
           </div>
+
           {proper?.dokumenFileId && (
             <a
               href={`/api/files/${proper.dokumenFileId}?download=1`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-zinc-500 bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-emerald-600 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#087443] transition hover:bg-[#087443] hover:text-white"
             >
               <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -388,20 +417,88 @@ export default function FormWawancaraPesertaPage({
           )}
         </div>
 
-        {!proper ? (
-          <p className="mt-3 text-xs text-zinc-600">
-            Peserta belum mengunggah dokumen Proper melalui tautan publik.
-          </p>
-        ) : (
-          <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-            <p className="text-xs font-semibold text-zinc-950">
-              Kondisi Saat Ini / Ringkasan Implementasi
-            </p>
-            <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-zinc-800">
-              {proper.kondisiSaatIni}
-            </p>
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-zinc-900">Nama aksi perubahan</p>
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs font-medium text-zinc-950">
+            {namaAksiPerubahan}
           </div>
-        )}
+        </div>
+
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="text-xs font-semibold text-[#0E5A43]">
+            Informasi Proper dari peserta
+          </p>
+          <dl className="mt-3 divide-y divide-zinc-200 text-xs">
+            <div className="grid gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[180px_1fr] sm:gap-4">
+              <dt className="font-medium text-zinc-600">Judul Inovasi/Proper</dt>
+              <dd className="font-medium text-zinc-950">
+                {proper?.judulProper || 'Peserta belum mengunggah Judul Proper melalui tautan publik.'}
+              </dd>
+            </div>
+            <div className="grid gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[180px_1fr] sm:gap-4">
+              <dt className="font-medium text-zinc-600">Kondisi Proper saat ini</dt>
+              <dd className="whitespace-pre-wrap leading-relaxed text-zinc-900">
+                {proper?.kondisiSaatIni ||
+                  'Peserta belum mengunggah kondisi Proper saat ini melalui tautan publik.'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      {/* Jawaban Survei Peserta (Skala 1-4 & Konversi 100) */}
+      <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5">
+        <div>
+          <h3 className="text-base font-semibold text-zinc-950">Jawaban survei</h3>
+          <p className="mt-0.5 text-xs text-zinc-600">
+            Nilai asli skala 1–4 dari sheet Jawaban pada workbook olah data.
+          </p>
+        </div>
+
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Tabel jawaban survei peserta"
+          className="overflow-x-auto rounded-xl border border-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+        >
+          <table className="min-w-[560px] w-full divide-y divide-zinc-200 text-left text-xs">
+            <caption className="sr-only">
+              Jawaban survei peserta untuk 3 indikator utama pada skala 1 sampai 4 dan konversi skala 100
+            </caption>
+            <thead className="bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+              <tr>
+                <th scope="col" className="px-4 py-3">
+                  Pertanyaan
+                </th>
+                <th scope="col" className="w-32 px-4 py-3 text-right whitespace-nowrap">
+                  Skala 1–4
+                </th>
+                <th scope="col" className="w-36 px-4 py-3 text-right whitespace-nowrap">
+                  Konversi 100
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200">
+              {jawabanSurveiRows.map((row) => {
+                const validSkor = typeof row.skor === 'number' && !Number.isNaN(row.skor);
+                const konversi = validSkor ? row.skor * 25 : null;
+                return (
+                  <tr key={row.kode} className="transition-colors hover:bg-slate-50">
+                    <th scope="row" className="px-4 py-3 text-left font-medium text-zinc-900">
+                      {row.pertanyaan}
+                    </th>
+                    <td className="px-4 py-3 text-right font-bold text-zinc-950 tabular-nums">
+                      {validSkor ? row.skor : '-'}
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-[#0E5A43] tabular-nums">
+                      {konversi !== null ? konversi : '-'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* Form 5 Kriteria Wawancara */}
@@ -414,8 +511,8 @@ export default function FormWawancaraPesertaPage({
           />
         ) : (
           <div className="space-y-3">
-            <div className="rounded-2xl border border-zinc-900 bg-zinc-50 px-5 py-3.5 text-xs text-zinc-800">
-              <strong>Panduan Pengisian (Super Admin &amp; Evaluator):</strong> Isi{' '}
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-xs text-zinc-800">
+              <strong className="text-[#0E5A43]">Panduan Pengisian (Super Admin &amp; Evaluator):</strong> Isi{' '}
               <strong>Nilai wawancara</strong> (skala 0–100; kosongkan bila belum dinilai), pilih{' '}
               <strong>Status konfirmasi</strong> (Belum Konfirmasi / YA / TIDAK), dan catat{' '}
               <strong>Hasil wawancara &amp; bukti</strong> berdasarkan dokumen Proper dan konfirmasi langsung dengan peserta.
@@ -473,7 +570,7 @@ export default function FormWawancaraPesertaPage({
                   <p className="mt-0.5 text-xs text-zinc-600">{meta.petunjukPertanyaan}</p>
                 </div>
 
-                <span className="shrink-0 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-900">
+                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#0E5A43]">
                   Bobot {meta.bobot}%
                 </span>
               </div>
@@ -503,7 +600,7 @@ export default function FormWawancaraPesertaPage({
                           [meta.key]: { ...d, nilai: e.target.value },
                         }))
                       }
-                      className="min-h-[60px] w-full rounded-xl border border-zinc-500 bg-white px-3 text-center font-mono text-xl font-bold text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700"
+                      className="min-h-[60px] w-full rounded-xl border border-zinc-300 bg-white px-3 text-center font-mono text-xl font-bold text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700"
                     />
                     <p className="mt-1.5 text-[11px] leading-snug text-zinc-600">
                       Skala 0–100 (bilangan bulat). Kosongkan bila belum dinilai.
@@ -530,7 +627,7 @@ export default function FormWawancaraPesertaPage({
                           },
                         }))
                       }
-                      className="min-h-[44px] w-full rounded-xl border border-zinc-500 bg-white px-3 py-2 text-xs font-semibold text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700"
+                      className="min-h-[44px] w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-semibold text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700"
                     >
                       {STATUS_KONFIRMASI_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -567,7 +664,7 @@ export default function FormWawancaraPesertaPage({
                         ? 'Catat hasil konfirmasi langsung dan bukti dukung dari peserta...'
                         : 'Belum ada catatan bukti dari evaluator.'
                     }
-                    className="min-h-[96px] w-full rounded-xl border border-zinc-500 bg-white p-3 text-xs leading-relaxed text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700"
+                    className="min-h-[96px] w-full rounded-xl border border-zinc-300 bg-white p-3 text-xs leading-relaxed text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700"
                   />
                 </div>
               </div>
@@ -595,8 +692,8 @@ export default function FormWawancaraPesertaPage({
                           <span
                             className={
                               properInline.status === 'SUDAH_DILAKSANAKAN'
-                                ? 'rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-semibold text-white'
-                                : 'rounded-md border border-zinc-400 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-zinc-900'
+                                ? 'rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0E5A43]'
+                                : 'rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900'
                             }
                           >
                             {properInline.status === 'SUDAH_DILAKSANAKAN'
@@ -614,7 +711,7 @@ export default function FormWawancaraPesertaPage({
                                   fileName: properInline.fotoNama,
                                 })
                               }
-                              className="inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-zinc-950 underline underline-offset-4 transition hover:text-zinc-700"
+                              className="inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-[#087443] underline underline-offset-4 transition hover:text-[#065E36]"
                             >
                               <span>Lihat foto bukti</span>
                               <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -656,7 +753,7 @@ export default function FormWawancaraPesertaPage({
                 type="button"
                 disabled={saving}
                 onClick={(e) => handleSubmit(e, false)}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-zinc-500 bg-white px-5 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-100 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-300 bg-white px-5 py-2.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 disabled:opacity-50"
               >
                 {saving ? 'Menyimpan...' : 'Simpan Draf'}
               </button>
@@ -669,7 +766,7 @@ export default function FormWawancaraPesertaPage({
                     ? 'Tombol aktif setelah peserta mengunggah dokumen Proper.'
                     : undefined
                 }
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#087443] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <CheckCircledIcon className="h-4 w-4" aria-hidden="true" />
                 <span>{saving ? 'Menyimpan...' : 'Simpan & Tandai Selesai'}</span>

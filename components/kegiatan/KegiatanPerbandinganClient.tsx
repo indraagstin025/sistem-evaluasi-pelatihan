@@ -256,8 +256,8 @@ export default function KegiatanPerbandinganClient({
       {/* 4 Kartu Metrik Ringkasan */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-600">Rata-rata survei (L)</p>
-          <p className="mt-1.5 font-mono text-[26px] font-semibold leading-tight tracking-tight text-zinc-950 tabular-nums">
+          <p className="text-xs font-medium text-[#1D4ED8]">Rata-rata survei (L)</p>
+          <p className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-[#1D4ED8] tabular-nums">
             {avgL.toFixed(2)} <span className="text-xs font-normal text-zinc-500">poin</span>
           </p>
           <p className="mt-1 text-xs font-normal text-zinc-600">
@@ -266,8 +266,8 @@ export default function KegiatanPerbandinganClient({
         </div>
 
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-600">Rata-rata wawancara (M)</p>
-          <p className="mt-1.5 font-mono text-[26px] font-semibold leading-tight tracking-tight text-zinc-950 tabular-nums">
+          <p className="text-xs font-medium text-[#087443]">Rata-rata wawancara (M)</p>
+          <p className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-[#087443] tabular-nums">
             {avgM.toFixed(2)} <span className="text-xs font-normal text-zinc-500">poin</span>
           </p>
           <p className="mt-1 text-xs font-normal text-zinc-600">
@@ -275,13 +275,13 @@ export default function KegiatanPerbandinganClient({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-zinc-950 p-5 text-white">
-          <p className="text-xs font-medium text-zinc-300">Rata-rata selisih (M - L)</p>
-          <p className="mt-1.5 font-mono text-[26px] font-semibold leading-tight tracking-tight text-white tabular-nums">
+        <div className="rounded-2xl bg-[#126E55] p-5 text-white">
+          <p className="text-xs font-medium text-emerald-100">Rata-rata selisih (M - L)</p>
+          <p className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-white tabular-nums">
             {avgDiff > 0 ? `+${avgDiff.toFixed(2)}` : avgDiff.toFixed(2)}{' '}
-            <span className="text-xs font-normal text-zinc-400">poin</span>
+            <span className="text-xs font-normal text-emerald-200">poin</span>
           </p>
-          <p className="mt-1 text-xs font-normal text-zinc-300">
+          <p className="mt-1 text-xs font-normal text-emerald-100">
             {(ringkasan?.totalPeserta ?? 0) === 0
               ? 'Belum ada data'
               : avgDiff > 0
@@ -296,15 +296,15 @@ export default function KegiatanPerbandinganClient({
           <p className="text-xs font-medium text-zinc-600">Distribusi selisih</p>
           <p className="mt-1.5 text-xs font-normal leading-relaxed text-zinc-800 tabular-nums">
             <span className="block">
-              <strong className="font-mono text-zinc-950">{countPos} peserta</strong> Positif
+              <strong className="font-bold text-[#087443]">{countPos} peserta</strong> Positif
               (wawancara lebih tinggi)
             </span>
             <span className="block">
-              <strong className="font-mono text-zinc-950">{countNeg} peserta</strong> Negatif
+              <strong className="font-bold text-[#B91C1C]">{countNeg} peserta</strong> Negatif
               (survei lebih tinggi)
             </span>
             <span className="block">
-              <strong className="font-mono text-zinc-950">{countKosong} peserta</strong> Belum ada
+              <strong className="font-bold text-amber-800">{countKosong} peserta</strong> Belum ada
               wawancara
             </span>
           </p>
@@ -322,12 +322,12 @@ export default function KegiatanPerbandinganClient({
               Grafik Selisih Nilai per Peserta
             </h2>
             <p className="mt-0.5 text-xs font-normal text-zinc-600">
-              <span className="font-semibold text-zinc-950">Batang hitam (+):</span> nilai wawancara
-              lebih tinggi · <span className="font-semibold text-zinc-800">Batang arsir (-):</span>{' '}
+              <span className="font-semibold text-[#087443]">Batang hijau (+):</span> nilai wawancara
+              lebih tinggi · <span className="font-semibold text-[#B91C1C]">Batang merah bata (-):</span>{' '}
               nilai survei lebih tinggi
             </p>
           </div>
-          <span className="self-start rounded-md border border-zinc-300 bg-zinc-50 px-2.5 py-1 font-mono text-xs font-medium text-zinc-700 sm:self-auto">
+          <span className="self-start rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-medium text-slate-700 sm:self-auto">
             Garis 0,00 = survei dan wawancara sama
           </span>
         </div>
@@ -344,8 +344,8 @@ export default function KegiatanPerbandinganClient({
                 <div
                   className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-1 text-xs font-medium ${
                     (validDeltas[activeDeltaIdx].selisih || 0) >= 0
-                      ? 'border-zinc-950 bg-zinc-950 text-white'
-                      : 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                      ? 'border-[#126E55] bg-[#126E55] text-white'
+                      : 'border-red-200 bg-red-50 text-[#991B1B]'
                   }`}
                 >
                   <span>
@@ -396,7 +396,7 @@ export default function KegiatanPerbandinganClient({
                           onMouseEnter={() => setActiveDeltaIdx(idx)}
                           onFocus={() => setActiveDeltaIdx(idx)}
                           onClick={() => setActiveDeltaIdx(idx)}
-                          className="relative z-10 flex flex-1 flex-col items-center justify-center rounded-sm focus-visible:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-950"
+                          className="relative z-10 flex flex-1 flex-col items-center justify-center rounded-sm focus-visible:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#087443]"
                         >
                           {/* Top Positive Half */}
                           <div className="flex h-[100px] w-full items-end justify-center pb-[1px]">
@@ -405,8 +405,8 @@ export default function KegiatanPerbandinganClient({
                                 style={{ height: `${hPx}px` }}
                                 className={`block w-full max-w-[18px] rounded-t-sm transition-colors ${
                                   activeDeltaIdx === idx
-                                    ? 'bg-zinc-700'
-                                    : 'bg-zinc-950 hover:bg-zinc-700'
+                                    ? 'bg-[#126E55]'
+                                    : 'bg-[#087443] hover:bg-[#126E55]'
                                 }`}
                               />
                             )}
@@ -417,8 +417,10 @@ export default function KegiatanPerbandinganClient({
                             {!isPos && (
                               <span
                                 style={{ height: `${hPx}px` }}
-                                className={`bg-hatch-mono block w-full max-w-[18px] rounded-b-sm border border-zinc-900 transition-opacity ${
-                                  activeDeltaIdx === idx ? 'opacity-100 ring-1 ring-zinc-950' : 'opacity-90 hover:opacity-100'
+                                className={`block w-full max-w-[18px] rounded-b-sm transition-colors ${
+                                  activeDeltaIdx === idx
+                                    ? 'bg-[#B91C1C] ring-1 ring-[#991B1B]'
+                                    : 'bg-[#B94A48] hover:bg-[#B91C1C]'
                                 }`}
                               />
                             )}
@@ -463,8 +465,8 @@ export default function KegiatanPerbandinganClient({
                   key={p.id || idx}
                   className={`flex flex-col justify-between rounded-2xl border p-4 ${
                     isPos
-                      ? 'border-zinc-950 bg-zinc-950 text-white'
-                      : 'border-zinc-400 bg-white text-zinc-950'
+                      ? 'border-emerald-200 bg-emerald-50 text-zinc-950'
+                      : 'border-red-200 bg-red-50 text-zinc-950'
                   }`}
                 >
                   <div>
@@ -472,21 +474,21 @@ export default function KegiatanPerbandinganClient({
                       <span className="max-w-[160px] truncate font-medium">
                         {p.nama}
                       </span>
-                      <span className="font-mono font-semibold tabular-nums">
+                      <span
+                        className={`font-mono font-semibold tabular-nums ${
+                          isPos ? 'text-[#087443]' : 'text-[#B91C1C]'
+                        }`}
+                      >
                         {isPos ? `+${p.selisih?.toFixed(2)}` : p.selisih?.toFixed(2)}
                       </span>
                     </div>
-                    <p
-                      className={`truncate text-[11px] font-normal ${
-                        isPos ? 'text-zinc-300' : 'text-zinc-600'
-                      }`}
-                    >
+                    <p className="truncate text-[11px] font-normal text-zinc-600">
                       {p.instansi || '-'}
                     </p>
                   </div>
                   <div
                     className={`mt-2.5 flex justify-between border-t pt-2 font-mono text-[11px] font-normal tabular-nums ${
-                      isPos ? 'border-zinc-800 text-zinc-300' : 'border-zinc-200 text-zinc-700'
+                      isPos ? 'border-emerald-200 text-zinc-700' : 'border-red-200 text-zinc-700'
                     }`}
                   >
                     <span>Survei: {p.L?.toFixed(2)}</span>
@@ -534,24 +536,24 @@ export default function KegiatanPerbandinganClient({
               Tabel perbandingan nilai survei, nilai wawancara, nilai akhir berbobot, dan selisih per peserta
             </caption>
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-700">
+              <tr className="border-b border-zinc-200 bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                 <th scope="col" className="w-12 px-3 py-3 text-center">No</th>
                 <th scope="col" className="px-3 py-3" aria-sort={getAriaSort('nama')}>
                   <button
                     type="button"
                     onClick={() => handleSort('nama')}
-                    className="inline-flex items-center gap-1 font-medium text-zinc-800 hover:text-zinc-950"
+                    className="inline-flex items-center gap-1 uppercase tracking-wide text-slate-700 hover:text-[#087443]"
                   >
                     <span>Nama Peserta</span>
                     {renderSortIcon('nama')}
                   </button>
                 </th>
-                <th scope="col" className="px-3 py-3">Instansi</th>
+                <th scope="col" className="px-3 py-3">Jabatan &amp; Instansi</th>
                 <th scope="col" className="px-3 py-3 text-center" aria-sort={getAriaSort('L')}>
                   <button
                     type="button"
                     onClick={() => handleSort('L')}
-                    className="inline-flex items-center justify-center gap-1 font-medium text-zinc-800 hover:text-zinc-950"
+                    className="inline-flex items-center justify-center gap-1 uppercase tracking-wide text-slate-700 hover:text-[#087443]"
                   >
                     <span>Nilai Survei</span>
                     {renderSortIcon('L')}
@@ -561,7 +563,7 @@ export default function KegiatanPerbandinganClient({
                   <button
                     type="button"
                     onClick={() => handleSort('M')}
-                    className="inline-flex items-center justify-center gap-1 font-medium text-zinc-800 hover:text-zinc-950"
+                    className="inline-flex items-center justify-center gap-1 uppercase tracking-wide text-slate-700 hover:text-[#087443]"
                   >
                     <span>Nilai Wawancara</span>
                     {renderSortIcon('M')}
@@ -572,7 +574,7 @@ export default function KegiatanPerbandinganClient({
                   <button
                     type="button"
                     onClick={() => handleSort('selisih')}
-                    className="inline-flex items-center justify-center gap-1 font-medium text-zinc-800 hover:text-zinc-950"
+                    className="inline-flex items-center justify-center gap-1 uppercase tracking-wide text-slate-700 hover:text-[#087443]"
                   >
                     <span>Selisih</span>
                     {renderSortIcon('selisih')}
@@ -593,71 +595,90 @@ export default function KegiatanPerbandinganClient({
                   .slice((page - 1) * pageSize, page * pageSize)
                   .map((p, idx) => {
                   const statusWawancara = getWawancaraStatus(p);
+                  const jabatanText = p.jabatanSaatIni || p.jabatanPelatihan || null;
                   return (
                   <tr
                     key={p.id}
-                    className={`transition-colors hover:bg-zinc-50 ${
-                      statusWawancara !== 'lengkap' ? 'bg-zinc-50/70' : ''
+                    className={`transition-colors hover:bg-slate-50 ${
+                      statusWawancara !== 'lengkap' ? 'bg-amber-50' : ''
                     }`}
                   >
-                    <td className="px-3 py-3 text-center font-mono font-normal text-zinc-600 tabular-nums">
+                    <td className="px-3 py-3 text-center font-normal text-zinc-600 tabular-nums">
                       {(page - 1) * pageSize + idx + 1}
                     </td>
                     <td className="px-3 py-3">
                       <Link
                         href={`/kegiatan/${kegiatanId}/wawancara/${p.id}`}
                         prefetch={false}
-                        className="font-medium text-zinc-950 underline-offset-4 transition hover:text-zinc-600 hover:underline"
+                        className="font-bold text-[#0E5A43] underline-offset-4 transition hover:text-[#087443] hover:underline"
                       >
                         {p.nama}
                       </Link>
+                      {p.nip && (
+                        <div className="mt-0.5 text-[11.5px] text-zinc-500 tabular-nums">
+                          {p.nip}
+                        </div>
+                      )}
                     </td>
-                    <td className="px-3 py-3 font-normal text-zinc-700">{p.instansi || '-'}</td>
-                    <td className="px-3 py-3 text-center font-mono font-normal text-zinc-800 tabular-nums">
+                    <td className="px-3 py-3">
+                      {jabatanText && (
+                        <div className="font-bold text-zinc-900 leading-snug">{jabatanText}</div>
+                      )}
+                      <div
+                        className={
+                          jabatanText
+                            ? 'mt-0.5 text-[11.5px] font-normal text-zinc-500'
+                            : 'font-normal text-zinc-700'
+                        }
+                      >
+                        {p.instansi || '-'}
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 text-center font-semibold text-[#1D4ED8] tabular-nums">
                       {typeof p.L === 'number' ? p.L.toFixed(2) : 'Belum dinilai'}
                     </td>
-                    <td className="px-3 py-3 text-center font-mono">
+                    <td className="px-3 py-3 text-center">
                       {typeof p.M === 'number' ? (
-                        <span className="font-normal text-zinc-800 tabular-nums">
+                        <span className="font-bold text-[#087443] tabular-nums">
                           {p.M.toFixed(2)}
                         </span>
                       ) : (
-                        <span className="inline-block rounded border border-zinc-900 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-950">
+                        <span className="inline-block rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
                           Belum dinilai
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-center font-mono font-medium text-zinc-950 tabular-nums">
+                    <td className="px-3 py-3 text-center font-bold text-zinc-950 tabular-nums">
                       {typeof p.totalForm === 'number' ? p.totalForm.toFixed(2) : 'Belum dinilai'}
                     </td>
-                    <td className="px-3 py-3 text-center font-mono font-medium tabular-nums">
+                    <td className="px-3 py-3 text-center font-bold tabular-nums">
                       {typeof p.selisih === 'number' ? (
                         <span
                           className={
                             p.selisih > 0
-                              ? 'font-semibold text-zinc-950'
+                              ? 'font-bold text-[#087443]'
                               : p.selisih < 0
-                              ? 'font-medium text-zinc-600'
+                              ? 'font-bold text-[#B91C1C]'
                               : 'text-zinc-700'
                           }
                         >
                           {p.selisih > 0 ? `+${p.selisih.toFixed(2)}` : p.selisih.toFixed(2)}
                         </span>
                       ) : (
-                        <span className="text-zinc-600">-</span>
+                        <span className="font-normal text-zinc-600">-</span>
                       )}
                     </td>
                     <td className="px-3 py-3 text-center">
                       {statusWawancara === 'kosong' ? (
-                        <span className="inline-block rounded-md bg-zinc-950 px-2 py-0.5 text-[11px] font-medium text-white">
+                        <span className="inline-block rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
                           Belum Ada Wawancara
                         </span>
                       ) : statusWawancara === 'parsial' ? (
-                        <span className="inline-block rounded-md border border-zinc-900 bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-950">
+                        <span className="inline-block rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-[#0C4A6E]">
                           Sebagian Terisi
                         </span>
                       ) : (
-                        <span className="inline-block rounded-md border border-zinc-300 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-900">
+                        <span className="inline-block rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
                           Lengkap
                         </span>
                       )}

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireSession } from '@/lib/auth';
 import { decryptVaultPassword, encryptVaultPassword, hashPassword } from '@/lib/password';
 import { handleApiError } from '@/lib/api-error';
+import { DEFAULT_EVALUATOR_PASSWORD } from '@/lib/pembagian-tim';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,18 +56,24 @@ export async function POST(request: Request) {
     const nip = String(body?.nip || '').trim();
     const emailRaw = String(body?.email || '').trim().toLowerCase();
     const email = emailRaw || null;
-    const password = String(body?.password || '');
+    const rawPassword = String(body?.password ?? '');
+    const usedDefaultPassword = rawPassword.trim().length === 0;
+    const password = usedDefaultPassword ? DEFAULT_EVALUATOR_PASSWORD : rawPassword;
 
-    if (!nama || !nip || !password) {
+    if (!nama || !nip) {
       return NextResponse.json(
-        { success: false, error: 'Nama, NIP/username, dan sandi awal wajib diisi.' },
+        { success: false, error: 'Nama dan NIP/username wajib diisi.' },
         { status: 400 }
       );
     }
 
-    if (password.length < 6) {
+    if (!usedDefaultPassword && password.length < 6) {
       return NextResponse.json(
-        { success: false, error: 'Sandi awal Evaluator minimal 6 karakter.' },
+        {
+          success: false,
+          error:
+            'Kata sandi awal minimal 6 karakter (atau kosongkan untuk memakai sandi default Evaluator123).',
+        },
         { status: 400 }
       );
     }
@@ -118,7 +125,10 @@ export async function POST(request: Request) {
       {
         success: true,
         data: { ...created, revealedPassword: password },
-        message: `Akun Evaluator ${created.nama} (${created.nip}) berhasil dibuat.`,
+        usedDefaultPassword,
+        message: `Akun Evaluator ${created.nama} (${created.nip}) berhasil dibuat. Kata sandi awal: ${password}${
+          usedDefaultPassword ? ' (default)' : ''
+        }.`,
       },
       { status: 201 }
     );

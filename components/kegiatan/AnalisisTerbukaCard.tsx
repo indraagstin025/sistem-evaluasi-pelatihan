@@ -96,7 +96,7 @@ export function AnalisisTerbukaCard({
           type="button"
           onClick={onAnalyze}
           disabled={analyzing || !hasEnoughData}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {analyzing ? (
             <>
@@ -122,8 +122,8 @@ export function AnalisisTerbukaCard({
             <span
               className={
                 data.sumber === 'ai'
-                  ? 'rounded border border-zinc-900 bg-zinc-950 px-2 py-0.5 font-semibold text-white'
-                  : 'rounded border border-zinc-400 bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-800'
+                  ? 'rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-[#0E5A43]'
+                  : 'rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-800'
               }
             >
               {data.sumber === 'ai' ? 'AI (Gemini)' : 'Templat Deterministik'}
@@ -195,7 +195,7 @@ export function AnalisisTerbukaCard({
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-zinc-950 font-mono text-[10px] font-semibold text-white">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#126E55] font-mono text-[10px] font-semibold text-white">
                         {idx + 1}
                       </span>
                       <h4 className="text-xs font-semibold text-zinc-950 sm:text-sm">
@@ -208,7 +208,7 @@ export function AnalisisTerbukaCard({
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-end">
-                    <span className="inline-flex rounded border border-zinc-800 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                    <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0E5A43] tabular-nums">
                       {tema.jumlah} catatan ({tema.persentase}%)
                     </span>
                     <span className="text-[11px] font-medium text-zinc-600 tabular-nums">
@@ -220,10 +220,10 @@ export function AnalisisTerbukaCard({
                 {/* Bilah Proporsi */}
                 <div
                   aria-hidden="true"
-                  className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200"
+                  className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
                 >
                   <div
-                    className="h-full rounded-full bg-zinc-950 transition-all"
+                    className="h-full rounded-full bg-[#087443] transition-all"
                     style={{ width: `${Math.max(4, Math.min(100, tema.persentase))}%` }}
                   />
                 </div>
@@ -234,7 +234,7 @@ export function AnalisisTerbukaCard({
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => toggleTheme(themeKey)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-400 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                   >
                     <ChevronDownIcon
                       className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -263,7 +263,7 @@ export function AnalisisTerbukaCard({
                             </div>
                             <Link
                               href={item.linkWawancara}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-900 underline decoration-zinc-400 underline-offset-2 hover:decoration-zinc-950"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#087443] underline-offset-2 hover:text-[#065E36] hover:underline"
                             >
                               Buka Wawancara
                               <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />

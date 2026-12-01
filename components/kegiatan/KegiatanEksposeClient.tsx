@@ -12,6 +12,7 @@ import {
   Pencil1Icon,
   ReaderIcon,
   ReloadIcon,
+  TableIcon,
 } from '@radix-ui/react-icons';
 import {
   buildKonfirmasiNarasi,
@@ -43,6 +44,7 @@ import IncompleteEksposeModal, {
   type IncompletePesertaItem,
   type PendingFinalAction,
 } from '@/components/kegiatan/IncompleteEksposeModal';
+import EksposeDataTable from '@/components/kegiatan/EksposeDataTable';
 import {
   Tooltip,
   TooltipContent,
@@ -202,9 +204,12 @@ const joinPoin4Lines = (rek2: string, rek3: string): string => {
 
 export default function KegiatanEksposeClient({
   kegiatanId,
+  viewerRole = 'SUPER_ADMIN',
 }: {
   kegiatanId: string;
+  viewerRole?: 'SUPER_ADMIN' | 'EVALUATOR';
 }) {
+  const isEvaluator = viewerRole === 'EVALUATOR';
   const q = `kegiatanId=${encodeURIComponent(kegiatanId)}`;
   const eksposeUrl = `/api/ekspose?${q}`;
   const pembahasanUrl = `/api/ai/pembahasan?${q}`;
@@ -219,7 +224,9 @@ export default function KegiatanEksposeClient({
     cachedPembahasan?.data?.data ?? {}
   );
   const [loading, setLoading] = useState(
-    !cachedEkspose?.data || !cachedPembahasan?.data?.success
+    isEvaluator
+      ? !cachedEkspose?.data
+      : !cachedEkspose?.data || !cachedPembahasan?.data?.success
   );
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -232,10 +239,53 @@ export default function KegiatanEksposeClient({
   const [pendingFinalAction, setPendingFinalAction] = useState<PendingFinalAction | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [downloadingPptx, setDownloadingPptx] = useState(false);
+  const [downloadingPdfEkspose, setDownloadingPdfEkspose] = useState(false);
+  const [activeMode, setActiveMode] = useState<'data' | 'slide'>('data');
+  const dataTabRef = useRef<HTMLButtonElement | null>(null);
+  const slideTabRef = useRef<HTMLButtonElement | null>(null);
 
   const workerRunningRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
+
+  useEffect(() => {
+    const syncModeFromUrl = () => {
+      if (typeof window === 'undefined') return;
+      const hash = window.location.hash.replace(/^#/, '');
+      const params = new URLSearchParams(window.location.search);
+      const isSlideHash =
+        hash === 'kesimpulan' || /^grafik[1-5]$/.test(hash);
+      if (isSlideHash || params.get('mode') === 'slide') {
+        setActiveMode('slide');
+        if (isSlideHash) {
+          requestAnimationFrame(() => {
+            document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+      }
+    };
+
+    syncModeFromUrl();
+    window.addEventListener('hashchange', syncModeFromUrl);
+    return () => window.removeEventListener('hashchange', syncModeFromUrl);
+  }, []);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = activeMode === 'data' ? 'slide' : 'data';
+      setActiveMode(next);
+      (next === 'data' ? dataTabRef : slideTabRef).current?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setActiveMode('data');
+      dataTabRef.current?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setActiveMode('slide');
+      slideTabRef.current?.focus();
+    }
+  };
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
@@ -329,6 +379,23 @@ export default function KegiatanEksposeClient({
     try {
       if (!options?.silent) setLoading(true);
       setFetchError(null);
+
+      if (isEvaluator) {
+        const { data: jsonEkspose } = await fetchJsonWithCache<any>(eksposeUrl, {
+          force: options?.force,
+        });
+        if (!jsonEkspose.success) {
+          if (!options?.silent) {
+            setFetchError(
+              jsonEkspose.error || 'Gagal memuat data ekspose tim. Coba muat ulang halaman.'
+            );
+          }
+          return;
+        }
+        setData(jsonEkspose);
+        return;
+      }
+
       const [{ data: jsonEkspose }, { data: jsonPembahasan }, { data: jsonQueue }] =
         await Promise.all([
           fetchJsonWithCache<any>(eksposeUrl, { force: options?.force }),
@@ -373,7 +440,9 @@ export default function KegiatanEksposeClient({
 
   useEffect(() => {
     mountedRef.current = true;
-    const hasCached = Boolean(cachedEkspose?.data?.success && cachedPembahasan?.data?.success);
+    const hasCached = isEvaluator
+      ? Boolean(cachedEkspose?.data?.success)
+      : Boolean(cachedEkspose?.data?.success && cachedPembahasan?.data?.success);
     if (hasCached) {
       void fetchData({ force: true, silent: true });
     } else {
@@ -767,6 +836,58 @@ export default function KegiatanEksposeClient({
     handlePrint();
   };
 
+  const handleDownloadPdfEkspose = async () => {
+    if (isBrowserOffline()) {
+      setActionError(CLIENT_NETWORK_ERROR_MESSAGE);
+      return;
+    }
+    try {
+      setDownloadingPdfEkspose(true);
+      setActionError(null);
+      const res = await fetch(
+        `/api/ekspose/pdf?kegiatanId=${encodeURIComponent(kegiatanId)}`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) {
+        throw await parseApiErrorFromResponse(res);
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = /filename="([^"]+)"/i.exec(disposition);
+      const filename = match?.[1] || `Ekspose-Kegiatan-${kegiatanId}.pdf`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err: unknown) {
+      setActionError(
+        formatClientErrorMessage(
+          err,
+          'Gagal mengunduh laporan PDF Ekspose. Silakan coba lagi.'
+        )
+      );
+    } finally {
+      setDownloadingPdfEkspose(false);
+    }
+  };
+
+  const requestPrintFromDataTab = () => {
+    setActiveMode('slide');
+    if (hasIncompletePeserta) {
+      setPendingFinalAction({ kind: 'pdf' });
+      return;
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        handlePrint();
+      });
+    });
+  };
+
   const requestExportPptx = () => {
     if (editingKey !== null) {
       setActionError(
@@ -808,10 +929,86 @@ export default function KegiatanEksposeClient({
     }
   };
 
+  if (isEvaluator) {
+    return (
+      <div className="mx-auto max-w-7xl pb-16">
+        <EksposeDataTable
+          kegiatanId={kegiatanId}
+          kegiatanNama={kegiatanNama}
+          peserta={Array.isArray(data?.peserta) ? data.peserta : []}
+          isEvaluatorMode
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-16 print:m-0 print:max-w-none print:p-0">
-      {/* Top Application Bar (Hidden on Print) */}
-      <header className="no-print flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 xl:flex-row xl:items-center">
+      {/* Mode Tab Switch: Ekspose Data vs Paparan Slide */}
+      <div className="no-print border-b border-zinc-200">
+        <div
+          role="tablist"
+          aria-label="Mode tampilan ekspose"
+          className="flex flex-nowrap items-center gap-1 overflow-x-auto"
+        >
+          <button
+            ref={dataTabRef}
+            id="tab-ekspose-data"
+            type="button"
+            role="tab"
+            tabIndex={activeMode === 'data' ? 0 : -1}
+            aria-selected={activeMode === 'data'}
+            onClick={() => setActiveMode('data')}
+            onKeyDown={handleTabKeyDown}
+            className="relative inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-zinc-600 transition hover:text-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443] aria-selected:text-[#087443] aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-[#087443] aria-selected:after:content-['']"
+          >
+            <TableIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Ekspose Data</span>
+            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#0E5A43] tabular-nums">
+              {totalPeserta}
+            </span>
+          </button>
+
+          <button
+            ref={slideTabRef}
+            id="tab-paparan-slide"
+            type="button"
+            role="tab"
+            tabIndex={activeMode === 'slide' ? 0 : -1}
+            aria-selected={activeMode === 'slide'}
+            onClick={() => setActiveMode('slide')}
+            onKeyDown={handleTabKeyDown}
+            className="relative inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-zinc-600 transition hover:text-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443] aria-selected:text-[#087443] aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-[#087443] aria-selected:after:content-['']"
+          >
+            <ReaderIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Paparan Slide (6 Grafik &amp; AI)</span>
+          </button>
+        </div>
+      </div>
+
+      {activeMode === 'data' ? (
+        <div role="tabpanel" aria-labelledby="tab-ekspose-data" className="no-print space-y-4">
+          {actionError && (
+            <StatusBanner
+              tone="error"
+              message={actionError}
+              onDismiss={() => setActionError(null)}
+            />
+          )}
+          <EksposeDataTable
+            kegiatanId={kegiatanId}
+            kegiatanNama={kegiatanNama}
+            peserta={Array.isArray(data?.peserta) ? data.peserta : []}
+            onOpenPaparanSlide={() => setActiveMode('slide')}
+            onPrintPaparan={requestPrintFromDataTab}
+            onDownloadPdfKeseluruhan={handleDownloadPdfEkspose}
+            downloadingPdfKeseluruhan={downloadingPdfEkspose}
+          />
+        </div>
+      ) : (
+        <div role="tabpanel" aria-labelledby="tab-paparan-slide" className="space-y-6">
+          {/* Top Application Bar (Hidden on Print) */}
+          <header className="no-print flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 xl:flex-row xl:items-center">
         <div className="min-w-0">
           <p className="text-xs font-normal text-zinc-600">
             Format slide PowerPoint (PPTX) · Badan Pengembangan Sumber Daya Manusia (BPSDM) Provinsi Jawa Barat
@@ -831,8 +1028,8 @@ export default function KegiatanEksposeClient({
             disabled={isAiBlocked || isAllQueued || savingKey !== null || totalPeserta === 0}
             className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] ${
               activeJobs.length > 0
-                ? 'border-zinc-950 bg-zinc-950 text-white'
-                : 'border-zinc-500 bg-white text-zinc-950 hover:bg-zinc-100'
+                ? 'border-[#087443] bg-[#087443] text-white hover:bg-[#065E36]'
+                : 'border-emerald-200 bg-emerald-50 text-[#0E5A43] hover:bg-emerald-100'
             }`}
           >
             {activeJobs.length > 0 ? (
@@ -871,7 +1068,7 @@ export default function KegiatanEksposeClient({
             type="button"
             onClick={requestExportPptx}
             disabled={totalPeserta === 0 || downloadingPptx}
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#087443] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px]"
           >
             {downloadingPptx ? (
               <ReloadIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -902,10 +1099,10 @@ export default function KegiatanEksposeClient({
       )}
 
       {totalPeserta > 0 && !isAiBlocked && hasIncompletePeserta && (
-        <div className="no-print flex flex-col justify-between gap-3 rounded-2xl border border-zinc-500 bg-zinc-50 px-5 py-4 sm:flex-row sm:items-center">
+        <div className="no-print flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
             <ExclamationTriangleIcon
-              className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950"
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
               aria-hidden="true"
             />
             <div className="space-y-0.5 text-xs">
@@ -933,10 +1130,10 @@ export default function KegiatanEksposeClient({
           </div>
 
           <Link
-            href={`/kegiatan/${kegiatanId}/wawancara?status=ada_kosong`}
+            href={`/kegiatan/${kegiatanId}/pantau-wawancara?status=ada_kosong`}
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center self-start rounded-lg border border-zinc-500 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-100 sm:min-h-[38px] sm:self-auto"
           >
-            Periksa Daftar Wawancara
+            Periksa di Pantau Wawancara
           </Link>
         </div>
       )}
@@ -966,8 +1163,8 @@ export default function KegiatanEksposeClient({
           aria-live="polite"
           className={`no-print flex flex-col justify-between gap-3.5 rounded-2xl border p-4 sm:flex-row sm:items-center ${
             queueError
-              ? 'border-zinc-950 bg-zinc-950 text-white'
-              : 'border-zinc-300 bg-zinc-50 text-zinc-950'
+              ? 'border-[#B91C1C] bg-[#B91C1C] text-white'
+              : 'border-emerald-200 bg-emerald-50 text-zinc-950'
           }`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -999,8 +1196,8 @@ export default function KegiatanEksposeClient({
                 <div className="mt-2">
                   <Progress
                     value={progressPct}
-                    className="h-1.5 bg-zinc-200"
-                    indicatorClassName="bg-zinc-950"
+                    className="h-1.5 bg-emerald-100"
+                    indicatorClassName="bg-[#087443]"
                     aria-label="Progres pembuatan pembahasan AI"
                   />
                 </div>
@@ -1023,7 +1220,7 @@ export default function KegiatanEksposeClient({
       )}
 
       {totalPeserta === 0 ? (
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-900 bg-zinc-100 p-6 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3 sm:items-center">
             <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 shrink-0 text-zinc-950 sm:mt-0" aria-hidden="true" />
             <div>
@@ -1035,7 +1232,7 @@ export default function KegiatanEksposeClient({
           </div>
           <Link
             href={`/kegiatan/${kegiatanId}/input-data`}
-            className="inline-flex shrink-0 items-center justify-center self-start rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 sm:self-auto"
+            className="inline-flex shrink-0 items-center justify-center self-start rounded-lg bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] sm:self-auto"
           >
             Impor File Excel
           </Link>
@@ -1052,14 +1249,14 @@ export default function KegiatanEksposeClient({
               <a
                 key={s.key}
                 href={`#${s.key}`}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-zinc-500 bg-white px-3 py-1.5 font-medium text-zinc-900 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white sm:min-h-[34px]"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-200 bg-white px-3 py-1.5 font-medium text-[#0E5A43] transition hover:border-[#087443] hover:bg-[#087443] hover:text-white sm:min-h-[34px]"
               >
                 {s.slideNumber}
               </a>
             ))}
             <a
               href="#kesimpulan"
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-zinc-950 bg-zinc-950 px-3 py-1.5 font-medium text-white transition hover:bg-zinc-800 sm:min-h-[34px]"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-[#087443] bg-[#087443] px-3 py-1.5 font-medium text-white transition hover:bg-[#065E36] sm:min-h-[34px]"
             >
               Slide 6 (Kesimpulan & Rekomendasi)
             </a>
@@ -1291,7 +1488,7 @@ export default function KegiatanEksposeClient({
                                     type="button"
                                     onClick={() => handleSaveEdit(slide.key)}
                                     disabled={isItemSaving}
-                                    className="inline-flex items-center gap-1 rounded bg-zinc-950 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-60"
+                                    className="inline-flex items-center gap-1 rounded bg-[#087443] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-60"
                                   >
                                     {isItemSaving ? (
                                       <ReloadIcon className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -1311,12 +1508,12 @@ export default function KegiatanEksposeClient({
                                 <div className="flex items-center gap-2 text-xs font-medium text-zinc-900">
                                   {slideQueue.isProcessing ? (
                                     <ReloadIcon
-                                      className="h-3.5 w-3.5 shrink-0 animate-spin text-zinc-950"
+                                      className="h-3.5 w-3.5 shrink-0 animate-spin text-[#087443]"
                                       aria-hidden="true"
                                     />
                                   ) : (
                                     <ClockIcon
-                                      className="h-3.5 w-3.5 shrink-0 text-zinc-800"
+                                      className="h-3.5 w-3.5 shrink-0 text-amber-700"
                                       aria-hidden="true"
                                     />
                                   )}
@@ -1354,7 +1551,7 @@ export default function KegiatanEksposeClient({
                                   type="button"
                                   onClick={() => requestRegenerate(slide.key)}
                                   disabled={isAiBlocked || isItemLoading}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-950 bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#087443] bg-[#087443] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#065E36] disabled:opacity-50"
                                 >
                                   <ReaderIcon className="h-3.5 w-3.5" aria-hidden="true" />
                                   Buat Pembahasan dengan AI
@@ -1380,7 +1577,7 @@ export default function KegiatanEksposeClient({
                                       onChange={(e) =>
                                         setEditForm({ ...editForm, [fieldKey]: e.target.value })
                                       }
-                                      className="w-full rounded border border-zinc-500 bg-white p-2 text-xs text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                                      className="w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                                     />
                                   </div>
                                 );
@@ -1513,7 +1710,7 @@ export default function KegiatanEksposeClient({
                             rows={6}
                             value={editForm.poin1}
                             onChange={(e) => setEditForm({ ...editForm, poin1: e.target.value })}
-                            className="w-full rounded border border-zinc-500 bg-white p-2 text-xs text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                            className="w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                           />
                         </div>
                         <div>
@@ -1528,7 +1725,7 @@ export default function KegiatanEksposeClient({
                             rows={3}
                             value={editForm.poin2}
                             onChange={(e) => setEditForm({ ...editForm, poin2: e.target.value })}
-                            className="w-full rounded border border-zinc-500 bg-white p-2 text-xs text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                            className="w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                           />
                         </div>
                       </div>
@@ -1611,7 +1808,7 @@ export default function KegiatanEksposeClient({
                               type="button"
                               onClick={() => handleSaveEdit('kesimpulan')}
                               disabled={savingKey === 'kesimpulan'}
-                              className="inline-flex items-center gap-1 rounded bg-zinc-950 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60"
+                              className="inline-flex items-center gap-1 rounded bg-[#087443] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-60"
                             >
                               {savingKey === 'kesimpulan' ? (
                                 <ReloadIcon className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -1631,12 +1828,12 @@ export default function KegiatanEksposeClient({
                           <div className="flex items-center gap-2 text-xs font-medium text-zinc-900">
                             {kesimpulanQueue.isProcessing ? (
                               <ReloadIcon
-                                className="h-3.5 w-3.5 shrink-0 animate-spin text-zinc-950"
+                                className="h-3.5 w-3.5 shrink-0 animate-spin text-[#087443]"
                                 aria-hidden="true"
                               />
                             ) : (
                               <ClockIcon
-                                className="h-3.5 w-3.5 shrink-0 text-zinc-800"
+                                className="h-3.5 w-3.5 shrink-0 text-amber-700"
                                 aria-hidden="true"
                               />
                             )}
@@ -1671,7 +1868,7 @@ export default function KegiatanEksposeClient({
                             type="button"
                             onClick={() => requestRegenerate('kesimpulan')}
                             disabled={isAiBlocked || isKesimpulanLoading}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#087443] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
                           >
                             <ReaderIcon className="h-3.5 w-3.5" aria-hidden="true" />
                             Buat Rekomendasi dengan AI
@@ -1692,7 +1889,7 @@ export default function KegiatanEksposeClient({
                             rows={3}
                             value={editForm.poin3}
                             onChange={(e) => setEditForm({ ...editForm, poin3: e.target.value })}
-                            className="w-full rounded border border-zinc-500 bg-white p-2 text-xs text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                            className="w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                           />
                         </div>
                         {(() => {
@@ -1717,7 +1914,7 @@ export default function KegiatanEksposeClient({
                                     })
                                   }
                                   placeholder="Tulis rekomendasi kedua..."
-                                  className="w-full rounded border border-zinc-500 bg-white p-2 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                                  className="w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                                 />
                               </div>
                               <div>
@@ -1738,7 +1935,7 @@ export default function KegiatanEksposeClient({
                                     })
                                   }
                                   placeholder="Tulis rekomendasi ketiga..."
-                                  className="w-full rounded border border-zinc-500 bg-white p-2 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                                  className="w-full rounded border border-zinc-300 bg-white p-2 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                                 />
                               </div>
                             </>
@@ -1822,6 +2019,8 @@ export default function KegiatanEksposeClient({
             </section>
           </div>
         </>
+      )}
+        </div>
       )}
 
       <ConfirmDialog

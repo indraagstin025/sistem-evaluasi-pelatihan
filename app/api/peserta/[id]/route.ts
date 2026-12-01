@@ -50,6 +50,8 @@ export async function GET(
       success: true,
       canEditWawancara:
         guard.user.role === 'SUPER_ADMIN' || guard.user.role === 'EVALUATOR',
+      penilaiNama:
+        guard.user.role === 'SUPER_ADMIN' ? 'Super Admin' : guard.user.nama,
       data: peserta,
     });
   } catch (error: unknown) {

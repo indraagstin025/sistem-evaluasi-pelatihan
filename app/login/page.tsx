@@ -108,7 +108,7 @@ export default function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="Contoh: admin@bpsdm.jabarprov.go.id, 197905012009021001, atau pakangga"
-              className="w-full rounded-lg border border-zinc-500 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
             />
           </div>
 
@@ -130,7 +130,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan kata sandi"
-                className="w-full rounded-lg border border-zinc-500 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
               <button
                 type="button"
@@ -151,7 +151,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#087443] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
           >
             <EnterIcon className="h-4 w-4" aria-hidden="true" />
             <span>{loading ? 'Memeriksa data masuk...' : 'Masuk'}</span>
@@ -167,14 +167,14 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
-            <p className="font-medium text-zinc-950">Peserta / Alumni Pelatihan?</p>
-            <p className="mt-0.5 text-zinc-600">
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
+            <p className="font-medium text-[#0E5A43]">Peserta / Alumni Pelatihan?</p>
+            <p className="mt-0.5 text-zinc-700">
               Unggah Proper (laporan Proyek Perubahan peserta) melalui tautan publik tanpa login.
             </p>
             <Link
               href="/unggah-inovasi"
-              className="mt-2 inline-flex items-center gap-1 font-semibold text-zinc-950 underline underline-offset-4 hover:text-zinc-700"
+              className="mt-2 inline-flex items-center gap-1 font-semibold text-[#087443] underline underline-offset-4 hover:text-[#065E36]"
             >
               <span>Buka Tautan Publik Unggah Proper</span>
               <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />

@@ -28,9 +28,9 @@ export default function WarningBanner({
 
   if (totalPeserta === 0) {
     return (
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-zinc-300 bg-zinc-50 px-5 py-3.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3.5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-2.5 text-xs sm:items-center sm:text-sm">
-          <InfoCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-800 sm:mt-0" aria-hidden="true" />
+          <InfoCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#0369A1] sm:mt-0" aria-hidden="true" />
           <p className="font-normal text-zinc-700">
             <span className="font-semibold text-zinc-950">Belum ada data peserta.</span>{' '}
             Impor file Excel hasil survei atau wawancara untuk memulai.
@@ -39,7 +39,7 @@ export default function WarningBanner({
 
         <Link
           href={inputDataHref}
-          className="inline-flex shrink-0 items-center justify-center self-start rounded-lg border border-zinc-500 bg-white px-3.5 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100 sm:self-auto"
+          className="inline-flex shrink-0 items-center justify-center self-start rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0369A1] transition hover:bg-sky-100 sm:self-auto"
         >
           Impor File Excel
         </Link>
@@ -49,18 +49,18 @@ export default function WarningBanner({
 
   if (count === 0) {
     return (
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-zinc-300 bg-white px-5 py-3.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-2.5 text-xs sm:items-center sm:text-sm">
-          <CheckCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950 sm:mt-0" aria-hidden="true" />
-          <p className="font-normal text-zinc-700">
-            <span className="font-semibold text-zinc-950">Data sudah lengkap.</span>{' '}
+          <CheckCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#087443] sm:mt-0" aria-hidden="true" />
+          <p className="font-normal text-zinc-800">
+            <span className="font-semibold text-[#0E5A43]">Data sudah lengkap.</span>{' '}
             Semua peserta sudah mengisi survei dan sudah diwawancarai.
           </p>
         </div>
 
         <Link
           href={eksposeHref}
-          className="inline-flex shrink-0 items-center justify-center self-start rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 sm:self-auto"
+          className="inline-flex shrink-0 items-center justify-center self-start rounded-xl bg-[#087443] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] sm:self-auto"
         >
           Lihat Slide Ekspose (Presentasi Hasil)
         </Link>
@@ -72,11 +72,11 @@ export default function WarningBanner({
     pantauHref || (firstP?.id ? `/peserta/${firstP.id}` : inputDataHref);
 
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-zinc-900 bg-zinc-100 px-5 py-3.5 sm:flex-row sm:items-center">
+    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3.5 sm:flex-row sm:items-center">
       <div className="flex items-start gap-2.5 text-xs sm:items-center sm:text-sm">
-        <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950 sm:mt-0" aria-hidden="true" />
+        <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] sm:mt-0" aria-hidden="true" />
         <p className="font-normal text-zinc-800">
-          <span className="font-semibold text-zinc-950">Perlu dilengkapi:</span>{' '}
+          <span className="font-semibold text-amber-900">Perlu dilengkapi:</span>{' '}
           {count} peserta belum memiliki nilai wawancara{' '}
           {firstP
             ? `(misalnya: ${firstP.nama}${count > 1 ? ` dan ${count - 1} peserta lainnya` : ''})`
@@ -87,9 +87,9 @@ export default function WarningBanner({
 
       <Link
         href={targetKosongHref}
-        className="inline-flex shrink-0 items-center justify-center self-start rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 sm:self-auto"
+        className="inline-flex shrink-0 items-center justify-center self-start rounded-xl bg-[#087443] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] sm:self-auto"
       >
-        Lihat Daftar Wawancara yang Belum Terisi
+        Lihat Nilai Belum Terisi di Pantau Wawancara
       </Link>
     </div>
   );

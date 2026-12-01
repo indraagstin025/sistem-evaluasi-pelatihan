@@ -58,7 +58,7 @@ export default function BottomCards({ ringkasan }: BottomCardsProps) {
           <div className="space-y-4 py-4">
             <div className="flex items-baseline justify-between">
               <div>
-                <p className="font-mono text-2xl font-semibold text-zinc-950 tabular-nums">
+                <p className="text-2xl font-bold text-zinc-950 tabular-nums">
                   {pctValidStr}%
                 </p>
                 <p className="text-xs font-normal text-zinc-600">
@@ -73,12 +73,12 @@ export default function BottomCards({ ringkasan }: BottomCardsProps) {
             />
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                <div className="flex items-center gap-1.5 font-medium text-zinc-900">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <div className="flex items-center gap-1.5 font-medium text-[#0E5A43]">
                   <CheckCircledIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Lengkap</span>
                 </div>
-                <p className="mt-1 font-mono text-sm font-semibold text-zinc-950 tabular-nums">
+                <p className="mt-1 text-sm font-bold text-zinc-950 tabular-nums">
                   {valid} peserta ({pctValidStr}%)
                 </p>
               </div>
@@ -86,15 +86,15 @@ export default function BottomCards({ ringkasan }: BottomCardsProps) {
               <div
                 className={
                   kosong > 0
-                    ? 'rounded-xl border border-zinc-950 bg-zinc-950 p-3 text-white'
-                    : 'rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-zinc-800'
+                    ? 'rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950'
+                    : 'rounded-xl border border-zinc-200 bg-slate-50 p-3 text-zinc-700'
                 }
               >
                 <div className="flex items-center gap-1.5 font-medium">
                   <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Belum dinilai</span>
                 </div>
-                <p className="mt-1 font-mono text-sm font-semibold tabular-nums">
+                <p className="mt-1 text-sm font-bold tabular-nums">
                   {kosong} peserta ({pctKosongStr}%)
                 </p>
               </div>
@@ -118,23 +118,23 @@ export default function BottomCards({ ringkasan }: BottomCardsProps) {
           <div className="space-y-3 py-4 text-xs">
             <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
               <span className="font-normal text-zinc-600">Nilai Survei (L)</span>
-              <span className="font-mono text-sm font-medium text-zinc-950 tabular-nums">
+              <span className="text-sm font-semibold text-zinc-950 tabular-nums">
                 {lVal.toFixed(2)} poin
               </span>
             </div>
 
             <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
               <span className="font-normal text-zinc-600">Nilai Wawancara (M)</span>
-              <span className="font-mono text-sm font-medium text-zinc-950 tabular-nums">
+              <span className="text-sm font-semibold text-zinc-950 tabular-nums">
                 {mVal.toFixed(2)} poin
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-950 bg-zinc-50 p-3">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
               <span className="font-medium text-zinc-950">
                 Gabungan (Rata-rata Survei &amp; Wawancara)
               </span>
-              <span className="shrink-0 font-mono text-base font-semibold text-zinc-950 tabular-nums">
+              <span className="shrink-0 text-base font-bold text-zinc-950 tabular-nums">
                 {avgBoth}
               </span>
             </div>
@@ -155,27 +155,27 @@ export default function BottomCards({ ringkasan }: BottomCardsProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-3 py-4">
-            <div className="rounded-xl bg-zinc-950 p-3.5 text-center text-white">
-              <span className="block text-xs font-medium text-zinc-300">
+            <div className="rounded-xl border border-[#126E55] bg-[#126E55] p-3.5 text-center text-white">
+              <span className="block text-xs font-medium text-emerald-100">
                 Selisih Terbesar (+)
               </span>
-              <span className="mt-1 block font-mono text-xl font-semibold text-white tabular-nums">
+              <span className="mt-1 block text-xl font-bold text-white tabular-nums">
                 {hasPos ? `${maxPos >= 0 ? '+' : ''}${maxPos.toFixed(2)}` : 'Belum ada data'}
               </span>
-              <span className="mt-1 block truncate text-[11px] font-normal text-zinc-300">
+              <span className="mt-1 block truncate text-[11px] font-normal text-emerald-100">
                 {ringkasan?.selisihTerbesarPositif?.nama ||
                   (total === 0 || !hasPos ? 'Belum ada data' : 'Wawancara lebih tinggi')}
               </span>
             </div>
 
-            <div className="rounded-xl border border-zinc-500 bg-zinc-50 p-3.5 text-center text-zinc-950">
-              <span className="block text-xs font-medium text-zinc-700">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-center text-[#991B1B]">
+              <span className="block text-xs font-medium text-[#991B1B]">
                 Selisih Terbesar (-)
               </span>
-              <span className="mt-1 block font-mono text-xl font-semibold text-zinc-950 tabular-nums">
+              <span className="mt-1 block text-xl font-bold text-[#991B1B] tabular-nums">
                 {hasNeg ? `${maxNeg > 0 ? '+' : ''}${maxNeg.toFixed(2)}` : 'Belum ada data'}
               </span>
-              <span className="mt-1 block truncate text-[11px] font-normal text-zinc-600">
+              <span className="mt-1 block truncate text-[11px] font-normal text-[#B91C1C]">
                 {ringkasan?.selisihTerbesarNegatif?.nama ||
                   (total === 0 || !hasNeg ? 'Belum ada data' : 'Survei lebih tinggi')}
               </span>

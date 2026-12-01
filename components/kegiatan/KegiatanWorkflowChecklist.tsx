@@ -99,18 +99,18 @@ export default function KegiatanWorkflowChecklist({
   return (
     <section
       aria-labelledby="workflow-checklist-title"
-      className="rounded-2xl border border-zinc-200 bg-white p-5"
+      className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2
               id="workflow-checklist-title"
-              className="text-sm font-semibold text-zinc-950"
+              className="text-sm font-bold text-zinc-950"
             >
               Panduan Alur Pengelolaan Kegiatan
             </h2>
-            <span className="rounded-md border border-zinc-300 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700">
+            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0E5A43]">
               {completedCount}/3 tahap awal selesai
             </span>
           </div>
@@ -123,12 +123,12 @@ export default function KegiatanWorkflowChecklist({
           <button
             type="button"
             onClick={handleCopyPublicLink}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-50"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-50"
           >
             {copiedPublic ? (
-              <CheckIcon className="h-3.5 w-3.5 text-zinc-950" aria-hidden="true" />
+              <CheckIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
             ) : (
-              <CopyIcon className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
+              <CopyIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
             )}
             <span>
               {copiedPublic ? 'Tautan Peserta Disalin' : 'Salin Tautan Unggah Peserta'}
@@ -139,7 +139,7 @@ export default function KegiatanWorkflowChecklist({
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-expanded={!collapsed}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-950"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-950"
           >
             <span>{collapsed ? 'Tampilkan' : 'Sembunyikan'}</span>
             {collapsed ? (
@@ -156,25 +156,29 @@ export default function KegiatanWorkflowChecklist({
           {stages.map((st) => (
             <div
               key={st.num}
-              className={`flex flex-col justify-between rounded-xl border p-3.5 ${
+              className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${
                 st.done
-                  ? 'border-zinc-300 bg-zinc-50/70'
-                  : 'border-zinc-200 bg-white'
+                  ? 'border-emerald-200 bg-emerald-50/60'
+                  : 'border-zinc-200 bg-white hover:border-emerald-300'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-950 font-mono text-[11px] font-semibold text-white">
+                  <span
+                    className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-[11px] font-bold text-white ${
+                      st.done ? 'bg-[#087443]' : 'bg-[#126E55]'
+                    }`}
+                  >
                     {st.num}
                   </span>
                   {st.done && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-900">
-                      <CheckCircledIcon className="h-3 w-3 text-zinc-950" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
+                      <CheckCircledIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
                       Selesai
                     </span>
                   )}
                 </div>
-                <h3 className="mt-2.5 text-xs font-semibold text-zinc-950">
+                <h3 className="mt-2.5 text-xs font-bold text-zinc-950">
                   {st.title}
                 </h3>
                 <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
@@ -185,7 +189,7 @@ export default function KegiatanWorkflowChecklist({
               <div className="mt-3">
                 <Link
                   href={st.href}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-950 underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#087443] underline-offset-4 transition hover:text-[#065E36] hover:underline"
                 >
                   <span>{st.cta}</span>
                   <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />

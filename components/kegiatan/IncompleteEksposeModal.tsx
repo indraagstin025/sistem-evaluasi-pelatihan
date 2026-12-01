@@ -169,12 +169,12 @@ export default function IncompleteEksposeModal({
       onClose={handleNativeClose}
       onPointerDown={handleBackdropPointerDown}
       onPointerUp={handleBackdropPointerUp}
-      className="no-print m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-zinc-500 bg-white p-0 text-zinc-950 shadow-2xl"
+      className="no-print m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl"
     >
       <div className="flex max-h-[88vh] flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="dialog-control-border mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-500 bg-zinc-100 text-zinc-950">
+            <span className="dialog-control-border mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800">
               <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -216,11 +216,11 @@ export default function IncompleteEksposeModal({
           </p>
 
           {visibleItems.length > 0 && (
-            <div className="dialog-control-border rounded-xl border border-zinc-500 bg-zinc-50 p-3.5">
-              <p className="text-[11px] font-semibold text-zinc-950">
+            <div className="dialog-control-border rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+              <p className="text-[11px] font-semibold text-amber-950">
                 Rincian peserta dengan data kosong:
               </p>
-              <ul className="mt-2 divide-y divide-zinc-200">
+              <ul className="mt-2 divide-y divide-amber-200">
                 {visibleItems.map((item) => (
                   <li
                     key={item.id}
@@ -233,14 +233,14 @@ export default function IncompleteEksposeModal({
                           'Instansi belum tercatat'}
                       </p>
                     </div>
-                    <span className="dialog-control-border inline-flex w-fit shrink-0 items-center rounded border border-zinc-500 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-950">
+                    <span className="dialog-control-border inline-flex w-fit shrink-0 items-center rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
                       {item.keteranganKosong || 'Nilai wawancara kosong'}
                     </span>
                   </li>
                 ))}
               </ul>
               {remainingCount > 0 && (
-                <p className="mt-2 border-t border-zinc-200 pt-2 text-[11px] text-zinc-700">
+                <p className="mt-2 border-t border-amber-200 pt-2 text-[11px] text-amber-900">
                   Beserta <span className="font-mono font-semibold">{remainingCount}</span> peserta
                   lainnya.
                 </p>
@@ -248,7 +248,7 @@ export default function IncompleteEksposeModal({
             </div>
           )}
 
-          <div className="space-y-1.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-[11px] leading-relaxed text-zinc-700">
+          <div className="space-y-1.5 rounded-xl border border-zinc-200 bg-slate-50 p-3.5 text-[11px] leading-relaxed text-zinc-700">
             <p>
               <strong className="font-semibold text-zinc-950">Dampak pada rekapitulasi:</strong>{' '}
               Data yang belum diisi tetap tercatat <strong className="font-mono">KOSONG</strong>{' '}
@@ -266,13 +266,13 @@ export default function IncompleteEksposeModal({
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 bg-zinc-50 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 bg-slate-50 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
           <Link
-            href={`/kegiatan/${kegiatanId}/wawancara?status=ada_kosong`}
+            href={`/kegiatan/${kegiatanId}/pantau-wawancara?status=ada_kosong`}
             onClick={() => dialogRef.current?.close()}
-            className="dialog-control-border inline-flex min-h-[44px] items-center justify-center rounded-lg border border-zinc-500 bg-white px-3.5 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100 sm:min-h-[38px]"
+            className="dialog-control-border inline-flex min-h-[44px] items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-100 sm:min-h-[38px]"
           >
-            Periksa Daftar Wawancara
+            Periksa di Pantau Wawancara
           </Link>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
@@ -281,7 +281,7 @@ export default function IncompleteEksposeModal({
               type="button"
               autoFocus
               onClick={() => dialogRef.current?.close()}
-              className="dialog-control-border inline-flex min-h-[44px] items-center justify-center rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100 sm:min-h-[38px]"
+              className="dialog-control-border inline-flex min-h-[44px] items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100 sm:min-h-[38px]"
             >
               Batal
             </button>
@@ -293,7 +293,7 @@ export default function IncompleteEksposeModal({
                 dialogRef.current?.close();
                 onConfirm(selected);
               }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 sm:min-h-[38px]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] sm:min-h-[38px]"
             >
               {copy.confirmLabel}
             </button>

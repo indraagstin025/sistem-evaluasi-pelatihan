@@ -13,6 +13,7 @@ interface ChartColumnData {
   num: string;
   title: string;
   subtitle: string;
+  numClass: string;
   swatchClass: string;
   bars: ChartBarItem[];
   legend: string;
@@ -40,11 +41,12 @@ export default function ChartEksposeOverview({
       num: '01',
       title: 'Survei alumni',
       subtitle: 'Hasil Aksi Perubahan',
-      swatchClass: 'bg-zinc-950',
+      numClass: 'text-[#1D4ED8]',
+      swatchClass: 'bg-[#1D4ED8]',
       bars: [
-        { label: 'P1', value: hitungRataKolom(peserta, 's_panjang', 25), barClass: 'bg-zinc-950' },
-        { label: 'P2', value: hitungRataKolom(peserta, 's_tujuan', 25), barClass: 'bg-zinc-700' },
-        { label: 'P3', value: hitungRataKolom(peserta, 's_manfaat', 25), barClass: 'bg-zinc-500' },
+        { label: 'P1', value: hitungRataKolom(peserta, 's_panjang', 25), barClass: 'bg-[#1D4ED8]' },
+        { label: 'P2', value: hitungRataKolom(peserta, 's_tujuan', 25), barClass: 'bg-[#2563EB]' },
+        { label: 'P3', value: hitungRataKolom(peserta, 's_manfaat', 25), barClass: 'bg-[#0369A1]' },
       ],
       legend: 'P1 = Jangka Panjang, P2 = Tujuan, P3 = Manfaat',
     },
@@ -52,10 +54,11 @@ export default function ChartEksposeOverview({
       num: '02',
       title: 'Wawancara',
       subtitle: 'Target Menengah & Panjang',
-      swatchClass: 'bg-zinc-950',
+      numClass: 'text-[#087443]',
+      swatchClass: 'bg-[#087443]',
       bars: [
-        { label: 'K1', value: hitungRataKolom(peserta, 'w_menengah'), barClass: 'bg-zinc-950' },
-        { label: 'K2', value: hitungRataKolom(peserta, 'w_panjang'), barClass: 'bg-zinc-600' },
+        { label: 'K1', value: hitungRataKolom(peserta, 'w_menengah'), barClass: 'bg-[#087443]' },
+        { label: 'K2', value: hitungRataKolom(peserta, 'w_panjang'), barClass: 'bg-[#16805C]' },
       ],
       legend: 'K1 = Jangka Menengah, K2 = Jangka Panjang',
     },
@@ -63,43 +66,48 @@ export default function ChartEksposeOverview({
       num: '03',
       title: 'Wawancara',
       subtitle: 'Pencapaian Seluruh Tujuan',
-      swatchClass: 'bg-zinc-950',
-      bars: [{ label: 'K3', value: hitungRataKolom(peserta, 'w_tujuan'), barClass: 'bg-zinc-950' }],
+      numClass: 'text-[#047857]',
+      swatchClass: 'bg-[#047857]',
+      bars: [{ label: 'K3', value: hitungRataKolom(peserta, 'w_tujuan'), barClass: 'bg-[#047857]' }],
       legend: 'K3 = Seluruh Tujuan',
     },
     {
       num: '04',
       title: 'Wawancara',
       subtitle: 'Manfaat Aksi Perubahan',
-      swatchClass: 'bg-zinc-700',
-      bars: [{ label: 'K4', value: hitungRataKolom(peserta, 'w_manfaat'), barClass: 'bg-zinc-700' }],
+      numClass: 'text-[#0F766E]',
+      swatchClass: 'bg-[#0F766E]',
+      bars: [{ label: 'K4', value: hitungRataKolom(peserta, 'w_manfaat'), barClass: 'bg-[#0F766E]' }],
       legend: 'K4 = Manfaat Aksi',
     },
     {
       num: '05',
       title: 'Wawancara',
       subtitle: 'Teknik Komunikasi',
-      swatchClass: 'bg-zinc-600',
-      bars: [{ label: 'K5', value: hitungRataKolom(peserta, 'w_komunikasi'), barClass: 'bg-zinc-600' }],
+      numClass: 'text-[#0E7490]',
+      swatchClass: 'bg-[#0E7490]',
+      bars: [{ label: 'K5', value: hitungRataKolom(peserta, 'w_komunikasi'), barClass: 'bg-[#0E7490]' }],
       legend: 'K5 = Teknik Komunikasi',
     },
   ];
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3.5">
-        <div className="flex items-center gap-2">
-          <BarChartIcon className="h-4 w-4 text-zinc-950" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-zinc-950">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(9,9,11,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-[#087443]">
+            <BarChartIcon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h2 className="text-sm font-bold text-zinc-950">
             Ringkasan grafik untuk Ekspose (presentasi hasil evaluasi)
           </h2>
-          <span className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600">
+          <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#0E5A43]">
             Skor 0–100 (poin)
           </span>
         </div>
         <Link
           href={eksposeHref}
-          className="text-xs font-medium text-zinc-950 underline underline-offset-4 transition hover:text-zinc-600"
+          className="inline-flex min-h-[36px] items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#087443] transition hover:border-emerald-300 hover:bg-emerald-100"
         >
           Lihat Semua Slide Ekspose
         </Link>
@@ -112,11 +120,11 @@ export default function ChartEksposeOverview({
             className={`flex flex-col justify-between ${idx > 0 ? 'pt-4 md:pl-4 md:pt-0' : ''}`}
           >
             <div className="mb-3 flex items-baseline gap-2">
-              <span className="font-mono text-xs font-medium text-zinc-600 tabular-nums">
+              <span className={`font-mono text-xs font-bold tabular-nums ${col.numClass}`}>
                 {col.num}
               </span>
               <div>
-                <p className="text-xs font-medium leading-tight text-zinc-950">{col.title}</p>
+                <p className="text-xs font-semibold leading-tight text-zinc-950">{col.title}</p>
                 <p className="text-[11px] font-normal leading-tight text-zinc-600">{col.subtitle}</p>
               </div>
             </div>
@@ -133,7 +141,7 @@ export default function ChartEksposeOverview({
                       <span className="w-5 shrink-0 text-right font-mono leading-none tabular-nums">
                         {tick}
                       </span>
-                      <div className="ml-1.5 h-px flex-1 bg-zinc-200/80" />
+                      <div className="ml-1.5 h-px flex-1 bg-slate-200" />
                     </div>
                   ))}
                 </div>
@@ -149,7 +157,7 @@ export default function ChartEksposeOverview({
                       >
                         <div
                           style={{ height: `${barHeightPercent}%` }}
-                          className={`relative w-full rounded-t-sm ${bar.barClass} transition-opacity duration-200 hover:opacity-85`}
+                          className={`relative w-full rounded-t-md ${bar.barClass} transition-opacity duration-200 hover:opacity-90`}
                         >
                           <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-semibold leading-none text-zinc-950 tabular-nums">
                             {bar.value.toFixed(1)}

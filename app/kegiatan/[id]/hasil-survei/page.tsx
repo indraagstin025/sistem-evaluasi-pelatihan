@@ -5,6 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TableSectionSkeleton } from '@/components/ui/page-skeletons';
 import { AnalisisTerbukaCard } from '@/components/kegiatan/AnalisisTerbukaCard';
+import HasilSurveiTimView from '@/components/kegiatan/HasilSurveiTimView';
+import type { HasilSurveiTimSummary } from '@/app/api/kegiatan/[id]/hasil-survei/route';
 import { fetchJsonWithCache, getClientCache } from '@/lib/client-cache';
 import { apiFetchJson, formatClientErrorMessage } from '@/lib/client-error';
 import type {
@@ -26,10 +28,10 @@ const KELOMPOK_TABS = [
 ] as const;
 
 const KATEGORI_URUTAN = [
-  { index: 3, label: 'Sangat Sesuai', barClass: 'bg-zinc-950', textClass: 'text-zinc-950 font-semibold' },
-  { index: 2, label: 'Sesuai', barClass: 'bg-zinc-700', textClass: 'text-zinc-900 font-medium' },
-  { index: 1, label: 'Kurang Sesuai', barClass: 'bg-zinc-400', textClass: 'text-zinc-700' },
-  { index: 0, label: 'Tidak Sesuai', barClass: 'bg-zinc-200', textClass: 'text-zinc-600' },
+  { index: 3, label: 'Sangat Sesuai', barClass: 'bg-[#087443]', textClass: 'text-[#0E5A43] font-semibold' },
+  { index: 2, label: 'Sesuai', barClass: 'bg-[#0369A1]', textClass: 'text-[#0C4A6E] font-medium' },
+  { index: 1, label: 'Kurang Sesuai', barClass: 'bg-[#D97706]', textClass: 'text-amber-800' },
+  { index: 0, label: 'Tidak Sesuai', barClass: 'bg-[#B94A48]', textClass: 'text-[#991B1B]' },
 ] as const;
 
 function cleanPertanyaanText(raw: string): string {
@@ -62,7 +64,7 @@ function RespondenSummaryCell({ side }: { side: LikertSummarySide }) {
   return (
     <div className="min-w-[275px] space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="inline-flex rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-semibold text-white">
+        <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#0E5A43]">
           {summaryBadgeText}
         </span>
         <span className="text-[11px] font-medium text-zinc-600">
@@ -70,10 +72,10 @@ function RespondenSummaryCell({ side }: { side: LikertSummarySide }) {
         </span>
       </div>
 
-      {/* Bilah Proporsi Jawaban Monokrom */}
+      {/* Bilah Proporsi Jawaban */}
       <div
         aria-hidden="true"
-        className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-200"
+        className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100"
       >
         {KATEGORI_URUTAN.map((cat) => {
           const count = side.counts[cat.index] ?? 0;
@@ -127,7 +129,7 @@ function QuestionTable({ items }: { items: SurveyQuestionSummaryItem[] }) {
         <caption className="sr-only">
           Rekapitulasi pernyataan kuesioner survei beserta sebaran jawaban alumni dan atasan
         </caption>
-        <thead className="bg-zinc-50 text-zinc-700">
+        <thead className="bg-sky-50 text-slate-600">
           <tr>
             <th scope="col" className="w-12 px-3 py-3 font-semibold">No</th>
             <th scope="col" className="px-3 py-3 font-semibold">Aspek &amp; Pernyataan Kuesioner</th>
@@ -137,15 +139,15 @@ function QuestionTable({ items }: { items: SurveyQuestionSummaryItem[] }) {
         </thead>
         <tbody className="divide-y divide-zinc-200">
           {items.map((q, idx) => (
-            <tr key={q.kode} className="align-top hover:bg-zinc-50/70">
-              <td className="px-3 py-3.5 font-mono text-zinc-500">{idx + 1}</td>
+            <tr key={q.kode} className="align-top hover:bg-slate-50">
+              <td className="px-3 py-3.5 text-zinc-500 tabular-nums">{idx + 1}</td>
               <td className="min-w-[240px] max-w-md px-3 py-3.5">
                 {q.subDimensi && (
-                  <span className="inline-flex rounded border border-zinc-300 bg-zinc-50 px-2 py-0.5 text-[10px] font-semibold text-zinc-800">
+                  <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#0E5A43]">
                     {q.subDimensi}
                   </span>
                 )}
-                <p className="mt-1.5 leading-relaxed text-zinc-900">
+                <p className="mt-1.5 font-medium leading-relaxed text-zinc-900">
                   {cleanPertanyaanText(q.pertanyaan)}
                 </p>
               </td>
@@ -171,11 +173,22 @@ export default function HasilSurveiPage({
   const apiUrl = `/api/kegiatan/${params.id}/hasil-survei`;
   const cached = getClientCache<{
     success: boolean;
-    data: HasilSurveyKegiatanSummary;
+    viewerRole?: 'SUPER_ADMIN' | 'EVALUATOR';
+    data: HasilSurveyKegiatanSummary | HasilSurveiTimSummary;
   }>(apiUrl);
 
+  const [viewerRole, setViewerRole] = useState<'SUPER_ADMIN' | 'EVALUATOR' | null>(
+    cached?.data?.viewerRole ?? null
+  );
   const [summary, setSummary] = useState<HasilSurveyKegiatanSummary | null>(
-    cached?.data?.data ?? null
+    cached?.data?.viewerRole === 'SUPER_ADMIN'
+      ? (cached.data.data as HasilSurveyKegiatanSummary)
+      : null
+  );
+  const [teamSummary, setTeamSummary] = useState<HasilSurveiTimSummary | null>(
+    cached?.data?.viewerRole === 'EVALUATOR'
+      ? (cached.data.data as HasilSurveiTimSummary)
+      : null
   );
   const [loading, setLoading] = useState(!cached?.data?.data);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +204,10 @@ export default function HasilSurveiPage({
   >({});
 
   useEffect(() => {
+    if (viewerRole !== 'SUPER_ADMIN') {
+      setAnalisisLoading(false);
+      return;
+    }
     let active = true;
     async function loadAnalisis() {
       try {
@@ -225,7 +242,7 @@ export default function HasilSurveiPage({
     return () => {
       active = false;
     };
-  }, [analisisUrl]);
+  }, [analisisUrl, viewerRole]);
 
   async function handleAnalyzeKategori(kategori: AnalisisTerbukaKategori) {
     setAnalyzingKat(kategori);
@@ -265,7 +282,8 @@ export default function HasilSurveiPage({
         if (!silent) setLoading(true);
         const { data: json } = await fetchJsonWithCache<{
           success: boolean;
-          data?: HasilSurveyKegiatanSummary;
+          viewerRole?: 'SUPER_ADMIN' | 'EVALUATOR';
+          data?: HasilSurveyKegiatanSummary | HasilSurveiTimSummary;
           error?: string;
         }>(apiUrl, { force: silent });
         if (!active) return;
@@ -275,7 +293,13 @@ export default function HasilSurveiPage({
           }
           return;
         }
-        setSummary(json.data);
+        const role = json.viewerRole ?? 'SUPER_ADMIN';
+        setViewerRole(role);
+        if (role === 'EVALUATOR') {
+          setTeamSummary(json.data as HasilSurveiTimSummary);
+        } else {
+          setSummary(json.data as HasilSurveyKegiatanSummary);
+        }
       } catch (err: any) {
         if (active && !silent) {
           setError(
@@ -301,12 +325,26 @@ export default function HasilSurveiPage({
     return <TableSectionSkeleton rows={6} />;
   }
 
-  if (error || !summary) {
+  if (error) {
     return (
       <StatusBanner
         tone="error"
         title="Gagal memuat hasil survei"
-        message={error || 'Data survei belum tersedia. Coba muat ulang halaman.'}
+        message={error}
+      />
+    );
+  }
+
+  if (viewerRole === 'EVALUATOR' && teamSummary) {
+    return <HasilSurveiTimView data={teamSummary} />;
+  }
+
+  if (!summary) {
+    return (
+      <StatusBanner
+        tone="error"
+        title="Gagal memuat hasil survei"
+        message="Data survei belum tersedia. Coba muat ulang halaman."
       />
     );
   }

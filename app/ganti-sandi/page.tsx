@@ -67,8 +67,8 @@ export default function GantiSandiPage() {
     <div className="mx-auto flex min-h-[calc(100vh-11rem)] max-w-md flex-col justify-center py-8">
       <div className="rounded-2xl border border-zinc-200 bg-white p-7 sm:p-8">
         <div className="mb-6">
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-md border border-zinc-500 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-950">
-            <LockClosedIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
+            <LockClosedIcon className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
             <span>Wajib Ganti Kata Sandi</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
@@ -108,7 +108,7 @@ export default function GantiSandiPage() {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Masukkan kata sandi awal / sementara"
-                className="w-full rounded-lg border border-zinc-500 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
               <button
                 type="button"
@@ -145,7 +145,7 @@ export default function GantiSandiPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Masukkan kata sandi baru"
-                className="w-full rounded-lg border border-zinc-500 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
               <button
                 type="button"
@@ -182,7 +182,7 @@ export default function GantiSandiPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ketik ulang kata sandi baru"
-                className="w-full rounded-lg border border-zinc-500 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pl-3.5 pr-12 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
               <button
                 type="button"
@@ -203,7 +203,7 @@ export default function GantiSandiPage() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#087443] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
           >
             <CheckIcon className="h-4 w-4" aria-hidden="true" />
             <span>{loading ? 'Menyimpan kata sandi baru...' : 'Simpan Kata Sandi Baru'}</span>

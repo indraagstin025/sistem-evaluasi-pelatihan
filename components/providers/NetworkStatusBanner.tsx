@@ -72,8 +72,8 @@ export function NetworkStatusBanner() {
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
-          <CheckCircledIcon className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-700 bg-[#126E55] px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+          <CheckCircledIcon className="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true" />
           <span>Koneksi internet kembali terhubung. Anda dapat melanjutkan penyimpanan data.</span>
         </div>
       )}

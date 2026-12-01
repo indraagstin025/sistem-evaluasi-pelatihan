@@ -87,8 +87,90 @@ export async function PATCH(
       },
     });
 
+    // Sinkronkan namaTim pada tim yang diampu jika namaTim sebelumnya mengikuti nama lama Evaluator
+    if (nextNama && nextNama.toLowerCase() !== target.nama.trim().toLowerCase()) {
+      await prisma.timEvaluator.updateMany({
+        where: {
+          evaluatorId: params.id,
+          namaTim: { equals: target.nama.trim(), mode: 'insensitive' },
+        },
+        data: { namaTim: nextNama },
+      });
+    }
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error: unknown) {
     return handleApiError(error, 'PATCH /api/users/[id]', 'Gagal memperbarui akun Evaluator.');
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: { id: string } }
+) {
+  const guard = await requireSession(['SUPER_ADMIN']);
+  if (!guard.ok) return guard.response;
+
+  try {
+    if (params.id === guard.user.id) {
+      return NextResponse.json(
+        { success: false, error: 'Anda tidak dapat menghapus akun yang sedang aktif digunakan.' },
+        { status: 400 }
+      );
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: params.id },
+      select: {
+        id: true,
+        nama: true,
+        nip: true,
+        role: true,
+        _count: {
+          select: {
+            timDiampu: true,
+            kegiatanDibuat: true,
+          },
+        },
+      },
+    });
+
+    if (!target || target.role !== 'EVALUATOR') {
+      return NextResponse.json(
+        { success: false, error: 'Akun Evaluator tidak ditemukan.' },
+        { status: 404 }
+      );
+    }
+
+    if (target._count.kegiatanDibuat > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Akun ini tercatat sebagai pembuat kegiatan sehingga tidak dapat dihapus.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // Relasi TimEvaluator.evaluator menggunakan onDelete: SetNull,
+    // sehingga peserta, tim, dan nilai wawancara tetap utuh aman.
+    await prisma.user.delete({ where: { id: target.id } });
+
+    const timInfo =
+      target._count.timDiampu > 0
+        ? ` Penugasan pada ${target._count.timDiampu} tim otomatis dilepas tanpa menghapus data wawancara.`
+        : '';
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: target.id,
+        nama: target.nama,
+        unlinkedTeams: target._count.timDiampu,
+      },
+      message: `Akun Evaluator ${target.nama} (${target.nip || '-'}) berhasil dihapus.${timInfo}`,
+    });
+  } catch (error: unknown) {
+    return handleApiError(error, 'DELETE /api/users/[id]', 'Gagal menghapus akun Evaluator.');
   }
 }

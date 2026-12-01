@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireSession } from '@/lib/auth';
+import { canAccessKegiatan, requireSession } from '@/lib/auth';
+import { isValidNumber } from '@/lib/hitung';
 import { handleApiError } from '@/lib/api-error';
 
 export const dynamic = 'force-dynamic';
@@ -9,13 +10,29 @@ export async function GET(
   _request: Request,
   { params }: { params: { id: string } }
 ) {
-  const guard = await requireSession(['SUPER_ADMIN']);
+  const guard = await requireSession();
   if (!guard.ok) return guard.response;
 
   try {
-    const [teams, peserta] = await Promise.all([
+    const allowed = await canAccessKegiatan(guard.user, params.id);
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: 'Anda tidak terdaftar pada kegiatan ini.' },
+        { status: 403 }
+      );
+    }
+
+    const isAdmin = guard.user.role === 'SUPER_ADMIN';
+
+    const [kegiatan, teams, peserta] = await Promise.all([
+      prisma.kegiatan.findUnique({
+        where: { id: params.id },
+        select: { id: true, nama: true, penyelenggara: true, lokasi: true },
+      }),
       prisma.timEvaluator.findMany({
-        where: { kegiatanId: params.id },
+        where: isAdmin
+          ? { kegiatanId: params.id }
+          : { kegiatanId: params.id, evaluatorId: guard.user.id },
         include: {
           evaluator: { select: { id: true, nama: true, nip: true } },
           _count: { select: { peserta: true } },
@@ -23,7 +40,9 @@ export async function GET(
         orderBy: { urutan: 'asc' },
       }),
       prisma.peserta.findMany({
-        where: { kegiatanId: params.id },
+        where: isAdmin
+          ? { kegiatanId: params.id }
+          : { kegiatanId: params.id, tim: { evaluatorId: guard.user.id } },
         include: {
           tim: {
             include: {
@@ -47,15 +66,29 @@ export async function GET(
       }),
     ]);
 
+    if (!kegiatan) {
+      return NextResponse.json(
+        { success: false, error: 'Kegiatan tidak ditemukan.' },
+        { status: 404 }
+      );
+    }
+
     const rows = peserta.map((p) => {
       const filledNilai = p.wawancara.filter((w) => w.nilai !== null).length;
       const filledDeskripsi = p.wawancara.filter((w) => Boolean(w.deskripsi?.trim())).length;
+      const lastWawancaraUpdatedAt =
+        p.wawancara.reduce<Date | null>((latest, w) => {
+          if (!w.updatedAt) return latest;
+          if (!latest || w.updatedAt > latest) return w.updatedAt;
+          return latest;
+        }, null) ?? p.inovasiProper?.updatedAt ?? null;
       return {
         id: p.id,
         nama: p.nama,
         nip: p.nip,
-        instansi: p.instansi,
+        instansi: p.instansi || p.instansiPelatihan || null,
         jabatanSaatIni: p.jabatanSaatIni,
+        jabatanPelatihan: p.jabatanPelatihan,
         timId: p.timId,
         timNama: p.tim?.namaTim || p.namaTimExcel || 'Belum Dibagi',
         evaluatorNama: p.tim?.evaluator?.nama || null,
@@ -63,7 +96,8 @@ export async function GET(
         linkInternalWawancara: `/kegiatan/${params.id}/wawancara/${p.id}`,
         filledNilai,
         filledDeskripsi,
-        wawancaraSelesaiAt: p.wawancaraSelesaiAt,
+        wawancaraSelesaiAt: p.wawancaraSelesaiAt ? p.wawancaraSelesaiAt.toISOString() : null,
+        lastWawancaraUpdatedAt: lastWawancaraUpdatedAt ? lastWawancaraUpdatedAt.toISOString() : null,
         rataSurveiL: p.hasil?.rataSurveiL ?? null,
         rataWawancaraM: p.hasil?.rataWawancaraM ?? null,
         totalForm: p.hasil?.totalForm ?? null,
@@ -73,9 +107,41 @@ export async function GET(
       };
     });
 
+    const validSurvei = rows.filter((r) => isValidNumber(r.rataSurveiL));
+    const validTotal = rows.filter((r) => isValidNumber(r.totalForm));
+    const selesaiCount = rows.filter((r) => Boolean(r.hasProper && r.wawancaraSelesaiAt)).length;
+
     return NextResponse.json({
       success: true,
-      data: { teams, peserta: rows },
+      data: {
+        viewerRole: isAdmin ? 'SUPER_ADMIN' : 'EVALUATOR',
+        kegiatan,
+        syncedAt: new Date().toISOString(),
+        ringkasan: {
+          totalPeserta: rows.length,
+          wawancaraSelesai: selesaiCount,
+          rerataSurvei:
+            validSurvei.length > 0
+              ? Number(
+                  (
+                    validSurvei.reduce((acc, r) => acc + Number(r.rataSurveiL), 0) /
+                    validSurvei.length
+                  ).toFixed(2)
+                )
+              : null,
+          rerataAkhirBerbobot:
+            validTotal.length > 0
+              ? Number(
+                  (
+                    validTotal.reduce((acc, r) => acc + Number(r.totalForm), 0) /
+                    validTotal.length
+                  ).toFixed(2)
+                )
+              : null,
+        },
+        teams,
+        peserta: rows,
+      },
     });
   } catch (error: unknown) {
     return handleApiError(
