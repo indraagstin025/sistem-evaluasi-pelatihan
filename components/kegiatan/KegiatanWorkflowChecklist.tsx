@@ -151,54 +151,56 @@ export default function KegiatanWorkflowChecklist({
         </div>
       </div>
 
-      {!collapsed && (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {stages.map((st) => (
-            <div
-              key={st.num}
-              className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${
-                st.done
-                  ? 'border-emerald-200 bg-emerald-50/60'
-                  : 'border-zinc-200 bg-white hover:border-emerald-300'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-[11px] font-bold text-white ${
-                      st.done ? 'bg-[#087443]' : 'bg-[#126E55]'
-                    }`}
-                  >
-                    {st.num}
-                  </span>
-                  {st.done && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
-                      <CheckCircledIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
-                      Selesai
+      <div className="accordion-grid" data-open={!collapsed ? 'true' : 'false'}>
+        <div className="accordion-grid-inner">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {stages.map((st) => (
+              <div
+                key={st.num}
+                className={`interactive-card-lift flex flex-col justify-between rounded-xl border p-3.5 ${
+                  st.done
+                    ? 'border-emerald-200 bg-emerald-50/60 hover:border-emerald-300'
+                    : 'border-zinc-200 bg-white hover:border-emerald-300 hover:shadow-sm'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-[11px] font-bold text-white ${
+                        st.done ? 'bg-[#087443]' : 'bg-[#126E55]'
+                      }`}
+                    >
+                      {st.num}
                     </span>
-                  )}
+                    {st.done && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
+                        <CheckCircledIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
+                        Selesai
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-2.5 text-xs font-bold text-zinc-950">
+                    {st.title}
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
+                    {st.statusText}
+                  </p>
                 </div>
-                <h3 className="mt-2.5 text-xs font-bold text-zinc-950">
-                  {st.title}
-                </h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
-                  {st.statusText}
-                </p>
-              </div>
 
-              <div className="mt-3">
-                <Link
-                  href={st.href}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#087443] underline-offset-4 transition hover:text-[#065E36] hover:underline"
-                >
-                  <span>{st.cta}</span>
-                  <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
-                </Link>
+                <div className="mt-3">
+                  <Link
+                    href={st.href}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#087443] underline-offset-4 transition hover:text-[#065E36] hover:underline"
+                  >
+                    <span>{st.cta}</span>
+                    <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { invalidateClientCache } from '@/lib/client-cache';
@@ -297,7 +297,21 @@ export default function Navbar({ user, children }: NavbarProps) {
 
   const isPublicUpload =
     pathname.startsWith('/unggah-inovasi') || pathname.startsWith('/pasca-pelatihan');
-  const isAuthScreen = pathname === '/login' || pathname === '/ganti-sandi';
+  const isLoginScreen = pathname === '/login';
+  const isAuthScreen = isLoginScreen || pathname === '/ganti-sandi';
+
+  useEffect(() => {
+    if (!user || isAuthScreen) {
+      setLogoutConfirmOpen(false);
+      setMobileOpen(false);
+      setLoggingOut(false);
+    }
+  }, [user, isAuthScreen]);
+
+  useEffect(() => {
+    setLogoutConfirmOpen(false);
+    setMobileOpen(false);
+  }, [user?.id]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -305,12 +319,22 @@ export default function Navbar({ user, children }: NavbarProps) {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
       invalidateClientCache();
+      // Reset modal & drawer sebelum redirect agar state dialog tidak terbawa ke sesi login berikutnya
+      setLogoutConfirmOpen(false);
       setMobileOpen(false);
       setLoggingOut(false);
-      router.push('/login');
+      router.replace('/login');
       router.refresh();
     }
   };
+
+  if (isLoginScreen) {
+    return (
+      <main id="main-content" className="min-h-screen bg-white print:max-w-none print:p-0">
+        {children}
+      </main>
+    );
+  }
 
   if (isAuthScreen) {
     return (
@@ -534,6 +558,7 @@ export default function Navbar({ user, children }: NavbarProps) {
       </div>
 
       <ConfirmDialog
+        key={user.id}
         open={logoutConfirmOpen}
         onOpenChange={(open) => {
           if (!loggingOut) setLogoutConfirmOpen(open);

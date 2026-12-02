@@ -1,6 +1,11 @@
 'use client';
 
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { HasilSurveiTimSummary } from '@/app/api/kegiatan/[id]/hasil-survei/route';
 
 function fmtDec(val: number | null | undefined): string {
@@ -17,6 +22,7 @@ export default function HasilSurveiTimView({
   data: HasilSurveiTimSummary;
 }) {
   const captionId = useId();
+  const [highlightedKode, setHighlightedKode] = useState<string | null>(null);
 
   return (
     <div className="space-y-6 pb-12">
@@ -84,37 +90,66 @@ export default function HasilSurveiTimView({
             Grafik hasil survei peserta tim
           </h3>
           <p className="mt-0.5 text-xs text-zinc-600">
-            Dihitung dari tiga indikator survei yang tersimpan untuk peserta tim Anda, bukan rekap
-            OlahData2 seluruh kegiatan. Nilai kosong dikecualikan dari rata-rata.
+            Dihitung dari tiga indikator survei peserta tim Anda (skala 1–4). Klik batang indikator
+            untuk menyorot kolom nilai terkait pada tabel di bawah.
           </p>
         </div>
 
         <div className="divide-y divide-zinc-200">
-          {data.indikator.map((ind) => {
+          {data.indikator.map((ind, idx) => {
             const pct =
               typeof ind.rataRataSkala4 === 'number'
                 ? Math.min(100, Math.max(0, (ind.rataRataSkala4 / 4) * 100))
                 : 0;
+            const isSelected = highlightedKode === ind.kode;
             return (
-              <div key={ind.kode} className="space-y-2 py-3.5 first:pt-1 last:pb-1">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-zinc-950">{ind.judul}</span>
-                  <span className="font-semibold text-[#087443] tabular-nums">
-                    {ind.rataRataSkala4 !== null ? `${fmtDec(ind.rataRataSkala4)} / 4` : '- / 4'}
-                  </span>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-                >
-                  <div
-                    className="h-full rounded-full bg-[#087443] transition-all"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-zinc-600">
-                  {ind.jumlahTerisi} dari {ind.totalPeserta} peserta memiliki nilai
-                </p>
+              <div key={ind.kode} className="py-2 first:pt-0 last:pb-0">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        setHighlightedKode((curr) => (curr === ind.kode ? null : ind.kode))
+                      }
+                      className={`w-full space-y-2 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] ${
+                        isSelected
+                          ? 'bg-emerald-50/70 ring-1 ring-[#087443]'
+                          : 'hover:bg-zinc-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-zinc-950">{ind.judul}</span>
+                        <span className="font-semibold text-[#087443] tabular-nums">
+                          {ind.rataRataSkala4 !== null ? `${fmtDec(ind.rataRataSkala4)} / 4` : '- / 4'}
+                        </span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+                      >
+                        <div
+                          data-animate="true"
+                          style={{
+                            width: `${pct}%`,
+                            animationDelay: `${idx * 60}ms`,
+                          }}
+                          className="chart-bar-x h-full rounded-full bg-[#087443] transition-colors"
+                        />
+                      </div>
+                      <p className="text-[11px] text-zinc-600">
+                        {ind.jumlahTerisi} dari {ind.totalPeserta} peserta memiliki nilai
+                        {isSelected ? ' · Kolom tabel sedang disorot (klik lagi untuk melepas)' : ''}
+                      </p>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p className="font-semibold">{ind.judul}</p>
+                    <p className="font-mono text-[10px]">
+                      Skor rata-rata: {ind.rataRataSkala4 !== null ? fmtDec(ind.rataRataSkala4) : '-'} / 4,00 ({Math.round(pct)}%)
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
             );
           })}
@@ -154,13 +189,28 @@ export default function HasilSurveiTimView({
                   <th scope="col" className="px-3 py-3">
                     Peserta / Instansi
                   </th>
-                  <th scope="col" className="px-3 py-3 text-right whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className={`px-3 py-3 text-right whitespace-nowrap transition-colors ${
+                      highlightedKode === 'L4_01' ? 'bg-emerald-100 text-[#0E5A43]' : ''
+                    }`}
+                  >
                     Jangka Panjang
                   </th>
-                  <th scope="col" className="px-3 py-3 text-right whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className={`px-3 py-3 text-right whitespace-nowrap transition-colors ${
+                      highlightedKode === 'L4_02' ? 'bg-emerald-100 text-[#0E5A43]' : ''
+                    }`}
+                  >
                     Tujuan
                   </th>
-                  <th scope="col" className="px-3 py-3 text-right whitespace-nowrap">
+                  <th
+                    scope="col"
+                    className={`px-3 py-3 text-right whitespace-nowrap transition-colors ${
+                      highlightedKode === 'L4_03' ? 'bg-emerald-100 text-[#0E5A43]' : ''
+                    }`}
+                  >
                     Manfaat
                   </th>
                   <th scope="col" className="px-3 py-3 text-right whitespace-nowrap">
@@ -181,13 +231,31 @@ export default function HasilSurveiTimView({
                       <div className="font-bold text-[#0E5A43]">{p.nama}</div>
                       <div className="mt-0.5 text-[11.5px] font-normal text-zinc-500">{p.instansi || '-'}</div>
                     </th>
-                    <td className="px-3 py-3 text-right text-zinc-700 tabular-nums align-middle">
+                    <td
+                      className={`px-3 py-3 text-right tabular-nums align-middle transition-colors ${
+                        highlightedKode === 'L4_01'
+                          ? 'bg-emerald-50/80 font-bold text-[#0E5A43]'
+                          : 'text-zinc-700'
+                      }`}
+                    >
                       {fmtDec(p.s_panjang)}
                     </td>
-                    <td className="px-3 py-3 text-right text-zinc-700 tabular-nums align-middle">
+                    <td
+                      className={`px-3 py-3 text-right tabular-nums align-middle transition-colors ${
+                        highlightedKode === 'L4_02'
+                          ? 'bg-emerald-50/80 font-bold text-[#0E5A43]'
+                          : 'text-zinc-700'
+                      }`}
+                    >
                       {fmtDec(p.s_tujuan)}
                     </td>
-                    <td className="px-3 py-3 text-right text-zinc-700 tabular-nums align-middle">
+                    <td
+                      className={`px-3 py-3 text-right tabular-nums align-middle transition-colors ${
+                        highlightedKode === 'L4_03'
+                          ? 'bg-emerald-50/80 font-bold text-[#0E5A43]'
+                          : 'text-zinc-700'
+                      }`}
+                    >
                       {fmtDec(p.s_manfaat)}
                     </td>
                     <td className="px-3 py-3 text-right font-bold text-zinc-950 tabular-nums align-middle">

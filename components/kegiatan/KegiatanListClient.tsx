@@ -507,7 +507,7 @@ export default function KegiatanListClient({
             return (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] transition hover:border-zinc-300"
+                className="interactive-card-lift flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:border-emerald-300 hover:shadow-sm"
               >
                 <div>
                   <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#087443]">

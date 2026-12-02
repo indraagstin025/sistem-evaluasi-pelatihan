@@ -1,14 +1,19 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
+  ArrowRightIcon,
   BarChartIcon,
   MixerHorizontalIcon,
   PersonIcon,
   TargetIcon,
 } from '@radix-ui/react-icons';
+import { Progress } from '@/components/ui/progress';
 
 interface StatCardsProps {
+  kegiatanId?: string;
+  viewerRole?: 'SUPER_ADMIN' | 'EVALUATOR';
   ringkasan?: {
     totalPeserta: number;
     totalValidSurvei: number;
@@ -20,7 +25,11 @@ interface StatCardsProps {
   };
 }
 
-export default function StatCards({ ringkasan }: StatCardsProps) {
+export default function StatCards({
+  kegiatanId,
+  viewerRole = 'SUPER_ADMIN',
+  ringkasan,
+}: StatCardsProps) {
   const total = ringkasan?.totalPeserta ?? 0;
   const validSurvei = ringkasan?.totalValidSurvei ?? 0;
   const validWawancara = ringkasan?.totalValidWawancara ?? 0;
@@ -68,6 +77,12 @@ export default function StatCards({ ringkasan }: StatCardsProps) {
       icon: PersonIcon,
       iconWrap: 'bg-emerald-50 text-[#087443] border-emerald-200',
       progress: null as number | null,
+      href: kegiatanId
+        ? viewerRole === 'SUPER_ADMIN'
+          ? `/kegiatan/${kegiatanId}/input-data`
+          : `/kegiatan/${kegiatanId}/pantau-wawancara`
+        : undefined,
+      ctaLabel: viewerRole === 'SUPER_ADMIN' ? 'Kelola data' : 'Lihat peserta',
     },
     {
       id: 'cakupan',
@@ -77,6 +92,8 @@ export default function StatCards({ ringkasan }: StatCardsProps) {
       icon: TargetIcon,
       iconWrap: 'bg-sky-50 text-[#0369A1] border-sky-200',
       progress: wawancaraCoverage,
+      href: kegiatanId ? `/kegiatan/${kegiatanId}/pantau-wawancara` : undefined,
+      ctaLabel: 'Pantau progres',
     },
     {
       id: 'selisih',
@@ -86,6 +103,8 @@ export default function StatCards({ ringkasan }: StatCardsProps) {
       icon: MixerHorizontalIcon,
       iconWrap: 'bg-amber-50 text-[#B45309] border-amber-200',
       progress: null as number | null,
+      href: kegiatanId ? `/kegiatan/${kegiatanId}/perbandingan` : undefined,
+      ctaLabel: 'Lihat grafik',
     },
   ];
 
@@ -130,11 +149,20 @@ export default function StatCards({ ringkasan }: StatCardsProps) {
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-white/20 pt-3.5 text-xs">
-          <span className="font-normal text-[#ECFDF5]">Selisih tertinggi (Wawancara - Survei)</span>
-          <span className="font-semibold text-white tabular-nums">
-            {selisihDisplay}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/20 pt-3.5 text-xs">
+          <span className="font-normal text-[#ECFDF5]">
+            Selisih tertinggi (Wawancara - Survei):{' '}
+            <strong className="font-semibold text-white tabular-nums">{selisihDisplay}</strong>
           </span>
+          {kegiatanId && (
+            <Link
+              href={`/kegiatan/${kegiatanId}/perbandingan`}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-white underline-offset-4 transition hover:bg-white/15 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span>Bandingkan</span>
+              <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
 
@@ -142,12 +170,8 @@ export default function StatCards({ ringkasan }: StatCardsProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
         {secondaryStats.map((stat) => {
           const Icon = stat.icon;
-
-          return (
-            <div
-              key={stat.id}
-              className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] transition hover:border-emerald-300"
-            >
+          const cardBody = (
+            <>
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-zinc-700">{stat.title}</p>
@@ -161,21 +185,45 @@ export default function StatCards({ ringkasan }: StatCardsProps) {
                   {stat.value}
                 </p>
                 {stat.progress !== null && (
-                  <div
+                  <Progress
+                    value={stat.progress}
                     aria-hidden="true"
-                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
-                  >
-                    <div
-                      className="h-full rounded-full bg-[#00833F] transition-[width] duration-300"
-                      style={{ width: `${stat.progress}%` }}
-                    />
-                  </div>
+                    className="mt-2.5 h-1.5 bg-slate-100"
+                    indicatorClassName="bg-[#00833F]"
+                  />
                 )}
               </div>
 
-              <p className="mt-4 border-t border-zinc-100 pt-2.5 text-xs font-normal text-zinc-600">
-                {stat.detail}
-              </p>
+              <div className="mt-4 border-t border-zinc-100 pt-2.5">
+                <p className="text-xs font-normal text-zinc-600">{stat.detail}</p>
+                {stat.href && (
+                  <span className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#087443] transition-transform group-hover:translate-x-0.5">
+                    <span>{stat.ctaLabel}</span>
+                    <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+            </>
+          );
+
+          if (stat.href) {
+            return (
+              <Link
+                key={stat.id}
+                href={stat.href}
+                className="group interactive-card-lift flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:border-[#087443]/60 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
+              >
+                {cardBody}
+              </Link>
+            );
+          }
+
+          return (
+            <div
+              key={stat.id}
+              className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)]"
+            >
+              {cardBody}
             </div>
           );
         })}

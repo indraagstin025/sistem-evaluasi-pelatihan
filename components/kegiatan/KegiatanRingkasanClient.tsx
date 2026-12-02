@@ -169,7 +169,11 @@ export default function KegiatanRingkasanClient({
 
   return (
     <div className="space-y-6">
-      <StatCards ringkasan={computed.ringkasan} />
+      <StatCards
+        kegiatanId={kegiatanId}
+        viewerRole={data?.viewerRole}
+        ringkasan={computed.ringkasan}
+      />
 
       {data?.viewerRole === 'SUPER_ADMIN' && (
         <KegiatanWorkflowChecklist

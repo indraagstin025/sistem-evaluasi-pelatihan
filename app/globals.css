@@ -156,14 +156,131 @@
   }
 }
 
+/* Pertumbuhan batang grafik & reveal panel berbasis GPU compositor (hanya aktif saat motion diizinkan) */
+.chart-bar-y {
+  transform-origin: bottom;
+}
+
+.chart-bar-x {
+  transform-origin: left;
+}
+
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.accordion-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.accordion-grid-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart-bar-y[data-animate='true'] {
+    animation: chart-grow-y 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .chart-bar-x[data-animate='true'] {
+    animation: chart-grow-x 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .panel-reveal {
+    animation: panel-fade-slide 180ms ease-out both;
+  }
+
+  .accordion-grid {
+    transition:
+      grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease-out,
+      visibility 0s linear 220ms;
+  }
+
+  .accordion-grid[data-open='true'] {
+    transition:
+      grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease-out,
+      visibility 0s linear 0s;
+  }
+
+  .interactive-card-lift {
+    transition:
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  .interactive-card-lift:active {
+    transform: scale(0.99);
+  }
+
+  .presentation-slide-enter {
+    animation: presentation-slide-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .accordion-grid {
+    transition: opacity 150ms ease-out;
+  }
+
+  .animate-pulse {
+    animation: none;
+  }
+
+  .animate-spin {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes chart-grow-y {
+  from {
+    transform: scaleY(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes chart-grow-x {
+  from {
+    transform: scaleX(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes panel-fade-slide {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes presentation-slide-in {
+  from {
+    opacity: 0.72;
+    transform: translateY(6px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

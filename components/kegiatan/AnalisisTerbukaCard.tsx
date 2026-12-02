@@ -223,8 +223,12 @@ export function AnalisisTerbukaCard({
                   className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
                 >
                   <div
-                    className="h-full rounded-full bg-[#087443] transition-all"
-                    style={{ width: `${Math.max(4, Math.min(100, tema.persentase))}%` }}
+                    data-animate="true"
+                    className="chart-bar-x h-full rounded-full bg-[#087443]"
+                    style={{
+                      width: `${Math.max(4, Math.min(100, tema.persentase))}%`,
+                      animationDelay: `${idx * 45}ms`,
+                    }}
                   />
                 </div>
 
@@ -237,7 +241,7 @@ export function AnalisisTerbukaCard({
                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                   >
                     <ChevronDownIcon
-                      className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                     {isOpen
@@ -245,37 +249,39 @@ export function AnalisisTerbukaCard({
                       : `Telusuri ${tema.sumberItems.length} jawaban asli`}
                   </button>
 
-                  {isOpen && (
-                    <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1 text-xs">
-                      {tema.sumberItems.map((item) => (
-                        <li
-                          key={item.recordId}
-                          className="rounded-lg border border-zinc-200 bg-zinc-50 p-3"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-semibold text-zinc-950">
-                                {item.pesertaNama}
-                              </span>
-                              <span className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700">
-                                {item.labelKonteks}
-                              </span>
+                  <div className="accordion-grid" data-open={isOpen ? 'true' : 'false'}>
+                    <div className="accordion-grid-inner">
+                      <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1 text-xs">
+                        {tema.sumberItems.map((item) => (
+                          <li
+                            key={item.recordId}
+                            className="rounded-lg border border-zinc-200 bg-zinc-50 p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold text-zinc-950">
+                                  {item.pesertaNama}
+                                </span>
+                                <span className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700">
+                                  {item.labelKonteks}
+                                </span>
+                              </div>
+                              <Link
+                                href={item.linkWawancara}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#087443] underline-offset-2 hover:text-[#065E36] hover:underline"
+                              >
+                                Buka Wawancara
+                                <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />
+                              </Link>
                             </div>
-                            <Link
-                              href={item.linkWawancara}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#087443] underline-offset-2 hover:text-[#065E36] hover:underline"
-                            >
-                              Buka Wawancara
-                              <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />
-                            </Link>
-                          </div>
-                          <p className="mt-1.5 whitespace-pre-line leading-relaxed text-zinc-700">
-                            {item.teks}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                            <p className="mt-1.5 whitespace-pre-line leading-relaxed text-zinc-700">
+                              {item.teks}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               </article>
             );

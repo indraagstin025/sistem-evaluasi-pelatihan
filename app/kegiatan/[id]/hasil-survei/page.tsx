@@ -2,6 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TableSectionSkeleton } from '@/components/ui/page-skeletons';
 import { AnalisisTerbukaCard } from '@/components/kegiatan/AnalisisTerbukaCard';
@@ -39,6 +44,8 @@ function cleanPertanyaanText(raw: string): string {
 }
 
 function RespondenSummaryCell({ side }: { side: LikertSummarySide }) {
+  const [hoveredCatIndex, setHoveredCatIndex] = useState<number | null>(null);
+
   if (!side || side.total === 0) {
     return (
       <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-center text-[11px] text-zinc-600">
@@ -67,39 +74,80 @@ function RespondenSummaryCell({ side }: { side: LikertSummarySide }) {
         <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#0E5A43]">
           {summaryBadgeText}
         </span>
-        <span className="text-[11px] font-medium text-zinc-600">
+        <span className="text-[11px] font-medium text-zinc-600 tabular-nums">
           {side.total} responden
         </span>
       </div>
 
-      {/* Bilah Proporsi Jawaban */}
+      {/* Bilah Proporsi Jawaban Interaktif */}
       <div
-        aria-hidden="true"
-        className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100"
+        role="group"
+        aria-label="Proporsi kategori jawaban survei"
+        className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100 p-[1px]"
       >
         {KATEGORI_URUTAN.map((cat) => {
           const count = side.counts[cat.index] ?? 0;
           if (count <= 0) return null;
           const pct = (count / side.total) * 100;
+          const roundedPct = Math.round(pct);
+          const isHighlighted = hoveredCatIndex === cat.index;
+          const isDimmed = hoveredCatIndex !== null && !isHighlighted;
           return (
-            <div
-              key={cat.label}
-              style={{ width: `${pct}%` }}
-              className={cat.barClass}
-            />
+            <Tooltip key={cat.label}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`${cat.label}: ${count} responden (${roundedPct}%)`}
+                  onMouseEnter={() => setHoveredCatIndex(cat.index)}
+                  onMouseLeave={() =>
+                    setHoveredCatIndex((curr) => (curr === cat.index ? null : curr))
+                  }
+                  onFocus={() => setHoveredCatIndex(cat.index)}
+                  onBlur={() =>
+                    setHoveredCatIndex((curr) => (curr === cat.index ? null : curr))
+                  }
+                  onClick={() =>
+                    setHoveredCatIndex((curr) => (curr === cat.index ? null : cat.index))
+                  }
+                  style={{ width: `${pct}%` }}
+                  className={`h-full transition-[opacity,filter,transform] duration-150 first:rounded-l-full last:rounded-r-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-950 ${cat.barClass} ${
+                    isHighlighted
+                      ? 'brightness-110 ring-1 ring-zinc-950/30'
+                      : isDimmed
+                        ? 'opacity-45'
+                        : 'hover:brightness-105'
+                  }`}
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="font-semibold">{cat.label}</p>
+                <p className="font-mono text-[10px]">
+                  {count} dari {side.total} responden ({roundedPct}%)
+                </p>
+              </TooltipContent>
+            </Tooltip>
           );
         })}
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+      <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
         {KATEGORI_URUTAN.map((cat) => {
           const count = side.counts[cat.index] ?? 0;
           const pct = Math.round((count / side.total) * 100);
+          const isHighlighted = hoveredCatIndex === cat.index;
           return (
             <div
               key={cat.label}
-              className={`flex items-center justify-between gap-1 ${
+              onMouseEnter={() => count > 0 && setHoveredCatIndex(cat.index)}
+              onMouseLeave={() =>
+                setHoveredCatIndex((curr) => (curr === cat.index ? null : curr))
+              }
+              className={`flex items-center justify-between gap-1 rounded px-1.5 py-0.5 transition-colors ${
                 count === 0 ? 'text-zinc-600' : cat.textClass
+              } ${
+                isHighlighted
+                  ? 'bg-white font-semibold ring-1 ring-zinc-300 shadow-[0_1px_2px_rgba(9,9,11,0.05)]'
+                  : ''
               }`}
             >
               <dt className="whitespace-nowrap">{cat.label}</dt>

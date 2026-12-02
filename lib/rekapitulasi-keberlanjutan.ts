@@ -14,6 +14,23 @@ export interface RekapKeberlanjutanSebaran {
   sangatBaik: number; // >75-100%
 }
 
+export interface RekapPesertaRingkas {
+  id: string;
+  nama: string;
+  nilai: number | null;
+  isDraf: boolean;
+}
+
+export interface RekapKeberlanjutanBuckets {
+  ya: RekapPesertaRingkas[];
+  tidak: RekapPesertaRingkas[];
+  belum: RekapPesertaRingkas[];
+  kurang: RekapPesertaRingkas[];
+  cukup: RekapPesertaRingkas[];
+  baik: RekapPesertaRingkas[];
+  sangatBaik: RekapPesertaRingkas[];
+}
+
 export interface RekapKeberlanjutanItem {
   kriteria: KriteriaWawancaraKey;
   no: number;
@@ -27,6 +44,7 @@ export interface RekapKeberlanjutanItem {
   rerataPersentaseYa: number | null;
   jumlahDraf: number;
   sebaranYa: RekapKeberlanjutanSebaran;
+  buckets?: RekapKeberlanjutanBuckets;
 }
 
 export interface RekapKeberlanjutanResponse {
@@ -68,6 +86,7 @@ export async function getRekapitulasiKeberlanjutan(
       where: isAdmin ? { kegiatanId } : { kegiatanId, tim: { evaluatorId: user.id } },
       select: {
         id: true,
+        nama: true,
         wawancaraSelesaiAt: true,
         inovasiProper: { select: { id: true } },
         wawancara: {
@@ -98,28 +117,55 @@ export async function getRekapitulasiKeberlanjutan(
       baik: 0,
       sangatBaik: 0,
     };
+    const buckets: RekapKeberlanjutanBuckets = {
+      ya: [],
+      tidak: [],
+      belum: [],
+      kurang: [],
+      cukup: [],
+      baik: [],
+      sangatBaik: [],
+    };
 
     for (const p of pesertaList) {
       const row = p.wawancara.find((w) => w.kriteria === meta.key);
       const status = normalizeStatusKonfirmasi(row?.statusKonfirmasi);
       const isSelesai = Boolean(p.wawancaraSelesaiAt && p.inovasiProper);
+      const nilaiValid = isValidNumber(row?.nilai) ? Number(row?.nilai) : null;
+      const entry: RekapPesertaRingkas = {
+        id: p.id,
+        nama: p.nama,
+        nilai: nilaiValid,
+        isDraf: !isSelesai,
+      };
 
       if (status === 'YA') {
         ya++;
         if (!isSelesai) jumlahDraf++;
-        if (isValidNumber(row?.nilai)) {
-          const val = Number(row?.nilai);
-          yaNilaiList.push(val);
-          if (val <= 25) sebaranYa.kurang++;
-          else if (val <= 50) sebaranYa.cukup++;
-          else if (val <= 75) sebaranYa.baik++;
-          else sebaranYa.sangatBaik++;
+        buckets.ya.push(entry);
+        if (nilaiValid !== null) {
+          yaNilaiList.push(nilaiValid);
+          if (nilaiValid <= 25) {
+            sebaranYa.kurang++;
+            buckets.kurang.push(entry);
+          } else if (nilaiValid <= 50) {
+            sebaranYa.cukup++;
+            buckets.cukup.push(entry);
+          } else if (nilaiValid <= 75) {
+            sebaranYa.baik++;
+            buckets.baik.push(entry);
+          } else {
+            sebaranYa.sangatBaik++;
+            buckets.sangatBaik.push(entry);
+          }
         }
       } else if (status === 'TIDAK') {
         tidak++;
         if (!isSelesai) jumlahDraf++;
+        buckets.tidak.push(entry);
       } else {
         belumDikonfirmasi++;
+        buckets.belum.push(entry);
       }
     }
 
@@ -143,6 +189,7 @@ export async function getRekapitulasiKeberlanjutan(
       rerataPersentaseYa,
       jumlahDraf,
       sebaranYa,
+      buckets,
     };
   });
 

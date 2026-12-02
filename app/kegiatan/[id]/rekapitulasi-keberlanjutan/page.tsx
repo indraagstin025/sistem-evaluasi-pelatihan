@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { DownloadIcon, ReloadIcon } from '@radix-ui/react-icons';
+import Link from 'next/link';
+import { ArrowRightIcon, Cross2Icon, DownloadIcon, ReloadIcon } from '@radix-ui/react-icons';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { fetchJsonWithCache, getClientCache } from '@/lib/client-cache';
@@ -11,7 +12,10 @@ import {
   isBrowserOffline,
   parseApiErrorFromResponse,
 } from '@/lib/client-error';
-import type { RekapKeberlanjutanResponse } from '@/lib/rekapitulasi-keberlanjutan';
+import type {
+  RekapKeberlanjutanBuckets,
+  RekapKeberlanjutanResponse,
+} from '@/lib/rekapitulasi-keberlanjutan';
 
 function formatPctId(val: number | null): string {
   if (typeof val !== 'number' || Number.isNaN(val)) return '-';
@@ -35,6 +39,22 @@ export default function RekapitulasiKeberlanjutanPage({
   const [loading, setLoading] = useState(!cached?.data?.data);
   const [error, setError] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [activeBucket, setActiveBucket] = useState<{
+    kriteria: string;
+    key: keyof RekapKeberlanjutanBuckets;
+    label: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!activeBucket) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveBucket(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeBucket]);
 
   const loadData = async (options?: { force?: boolean; silent?: boolean }) => {
     try {
@@ -206,6 +226,88 @@ export default function RekapitulasiKeberlanjutanPage({
             const tidakPct = (item.tidak / denom) * 100;
             const belumPct = (item.belumDikonfirmasi / denom) * 100;
 
+            const activeCardBucket =
+              activeBucket?.kriteria === item.kriteria ? activeBucket : null;
+            const activeBucketList =
+              activeCardBucket && item.buckets ? item.buckets[activeCardBucket.key] : [];
+
+            const toggleBucket = (
+              key: keyof RekapKeberlanjutanBuckets,
+              label: string
+            ) => {
+              setActiveBucket((curr) =>
+                curr?.kriteria === item.kriteria && curr.key === key
+                  ? null
+                  : { kriteria: item.kriteria, key, label }
+              );
+            };
+
+            const barRows: Array<{
+              key: keyof RekapKeberlanjutanBuckets;
+              label: string;
+              count: number;
+              pct: number;
+              textClass: string;
+              barClass: string;
+            }> = [
+              {
+                key: 'ya',
+                label: 'YA',
+                count: item.ya,
+                pct: yaPct,
+                textClass: 'text-[#0E5A43]',
+                barClass: 'bg-[#16805C]',
+              },
+              {
+                key: 'tidak',
+                label: 'TIDAK',
+                count: item.tidak,
+                pct: tidakPct,
+                textClass: 'text-[#991B1B]',
+                barClass: 'bg-[#B94A48]',
+              },
+              {
+                key: 'belum',
+                label: 'Belum dikonfirmasi',
+                count: item.belumDikonfirmasi,
+                pct: belumPct,
+                textClass: 'text-slate-700',
+                barClass: 'bg-[#64748B]',
+              },
+            ];
+
+            const sebaranBadges: Array<{
+              key: keyof RekapKeberlanjutanBuckets;
+              title: string;
+              count: number;
+              className: string;
+            }> = [
+              {
+                key: 'kurang',
+                title: '0–25% · Kurang',
+                count: item.sebaranYa.kurang,
+                className: 'border-red-200 bg-red-50 text-red-900 hover:border-red-400',
+              },
+              {
+                key: 'cukup',
+                title: '>25–50% · Cukup',
+                count: item.sebaranYa.cukup,
+                className: 'border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400',
+              },
+              {
+                key: 'baik',
+                title: '>50–75% · Baik',
+                count: item.sebaranYa.baik,
+                className: 'border-sky-200 bg-sky-50 text-sky-900 hover:border-sky-400',
+              },
+              {
+                key: 'sangatBaik',
+                title: '>75–100% · Sangat Baik',
+                count: item.sebaranYa.sangatBaik,
+                className: 'border-emerald-200 bg-emerald-50 text-[#0E5A43] hover:border-[#087443]',
+              },
+            ];
+
             return (
               <section
                 key={item.kriteria}
@@ -224,80 +326,53 @@ export default function RekapitulasiKeberlanjutanPage({
                   </span>
                 </div>
 
-                {/* 3 Bilah Proporsi Konfirmasi */}
-                <div className="space-y-3">
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#0E5A43]">
-                        YA:{' '}
-                        <strong className="font-bold text-zinc-950 tabular-nums">
-                          {item.ya} orang
-                        </strong>
-                      </span>
-                      <span className="text-[11px] font-bold text-[#0E5A43] tabular-nums">
-                        {Math.round(yaPct)}%
-                      </span>
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-                    >
-                      <div
-                        className="h-full rounded-full bg-[#16805C] transition-all"
-                        style={{ width: `${yaPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#991B1B]">
-                        TIDAK:{' '}
-                        <strong className="font-bold text-zinc-950 tabular-nums">
-                          {item.tidak} orang
-                        </strong>
-                      </span>
-                      <span className="text-[11px] font-bold text-[#991B1B] tabular-nums">
-                        {Math.round(tidakPct)}%
-                      </span>
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-                    >
-                      <div
-                        className="h-full rounded-full bg-[#B94A48] transition-all"
-                        style={{ width: `${tidakPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">
-                        Belum dikonfirmasi:{' '}
-                        <strong className="font-bold text-zinc-900 tabular-nums">
-                          {item.belumDikonfirmasi} orang
-                        </strong>
-                      </span>
-                      <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
-                        {Math.round(belumPct)}%
-                      </span>
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-                    >
-                      <div
-                        className="h-full rounded-full bg-[#64748B] transition-all"
-                        style={{ width: `${belumPct}%` }}
-                      />
-                    </div>
-                  </div>
+                {/* 3 Bilah Proporsi Konfirmasi Interaktif */}
+                <div className="space-y-2">
+                  {barRows.map((bar, barIdx) => {
+                    const isSelected = activeCardBucket?.key === bar.key;
+                    return (
+                      <button
+                        key={bar.key}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleBucket(bar.key, `${bar.label} (${bar.count} peserta)`)}
+                        className={`block w-full rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] ${
+                          isSelected
+                            ? 'bg-emerald-50/70 ring-1 ring-[#087443]'
+                            : 'hover:bg-zinc-50'
+                        }`}
+                      >
+                        <div className="mb-1 flex items-center justify-between text-xs">
+                          <span className={`font-medium ${bar.textClass}`}>
+                            {bar.label}:{' '}
+                            <strong className="font-bold text-zinc-950 tabular-nums">
+                              {bar.count} orang
+                            </strong>
+                          </span>
+                          <span className={`text-[11px] font-bold tabular-nums ${bar.textClass}`}>
+                            {Math.round(bar.pct)}%
+                          </span>
+                        </div>
+                        <div
+                          aria-hidden="true"
+                          className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+                        >
+                          <div
+                            data-animate="true"
+                            style={{
+                              width: `${bar.pct}%`,
+                              animationDelay: `${barIdx * 45}ms`,
+                            }}
+                            className={`chart-bar-x h-full rounded-full ${bar.barClass}`}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {/* Ringkasan Rerata YA & Draf */}
-                <div className="space-y-2 border-t border-zinc-200 pt-3.5 text-xs text-zinc-700">
+                {/* Ringkasan Rerata YA & Badge Sebaran Interaktif */}
+                <div className="space-y-2.5 border-t border-zinc-200 pt-3.5 text-xs text-zinc-700">
                   <p>
                     Rerata persentase jawaban YA:{' '}
                     <strong className="font-bold text-[#087443] tabular-nums">
@@ -307,33 +382,86 @@ export default function RekapitulasiKeberlanjutanPage({
                     {item.totalPeserta} peserta; {item.jumlahDraf} jawaban masih draf.
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="font-semibold text-zinc-800">Sebaran persentase YA:</span>
-                    <span className="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-red-900">
-                      0–25% · Kurang:{' '}
-                      <strong className="ml-1 font-semibold tabular-nums">
-                        {item.sebaranYa.kurang} orang
-                      </strong>
+                    <span className="font-semibold text-zinc-800">
+                      Sebaran persentase YA (klik untuk daftar):
                     </span>
-                    <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-900">
-                      &gt;25–50% · Cukup:{' '}
-                      <strong className="ml-1 font-semibold tabular-nums">
-                        {item.sebaranYa.cukup} orang
-                      </strong>
-                    </span>
-                    <span className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-900">
-                      &gt;50–75% · Baik:{' '}
-                      <strong className="ml-1 font-semibold tabular-nums">
-                        {item.sebaranYa.baik} orang
-                      </strong>
-                    </span>
-                    <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[#0E5A43]">
-                      &gt;75–100% · Sangat Baik:{' '}
-                      <strong className="ml-1 font-semibold tabular-nums">
-                        {item.sebaranYa.sangatBaik} orang
-                      </strong>
-                    </span>
+                    {sebaranBadges.map((b) => {
+                      const isSelected = activeCardBucket?.key === b.key;
+                      return (
+                        <button
+                          key={b.key}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => toggleBucket(b.key, `${b.title} (${b.count} orang)`)}
+                          className={`inline-flex min-h-[40px] items-center rounded-md border px-2.5 py-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] sm:min-h-[30px] ${b.className} ${
+                            isSelected ? 'ring-2 ring-[#087443] ring-offset-1' : ''
+                          }`}
+                        >
+                          {b.title}:{' '}
+                          <strong className="ml-1 font-semibold tabular-nums">
+                            {b.count} orang
+                          </strong>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+
+                {/* Panel Drilldown Daftar Peserta dalam Kategori Terpilih */}
+                {activeCardBucket && (
+                  <div
+                    role="region"
+                    aria-label={`Peserta ${item.judul} kelompok ${activeCardBucket.label}`}
+                    className="panel-reveal rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-emerald-200/80 pb-2">
+                      <p className="font-semibold text-zinc-950">
+                        Daftar Peserta · <span className="text-[#0E5A43]">{activeCardBucket.label}</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveBucket(null)}
+                        aria-label="Tutup daftar peserta kategori"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
+                      >
+                        <Cross2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    {activeBucketList.length === 0 ? (
+                      <p className="py-2 text-[11px] text-zinc-600">
+                        Belum ada peserta dalam kategori ini.
+                      </p>
+                    ) : (
+                      <ul className="mt-2.5 grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                        {activeBucketList.map((entry) => (
+                          <li key={entry.id}>
+                            <Link
+                              href={`/kegiatan/${params.id}/wawancara/${entry.id}`}
+                              prefetch={false}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 transition hover:border-[#087443] hover:bg-emerald-50/40"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-zinc-950">{entry.nama}</p>
+                                {entry.isDraf && (
+                                  <span className="inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+                                    Draf
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <span className="font-mono text-[11px] font-bold text-[#087443] tabular-nums">
+                                  {entry.nilai !== null ? `${entry.nilai.toFixed(0)}%` : '-'}
+                                </span>
+                                <ArrowRightIcon className="h-3 w-3 text-zinc-600" aria-hidden="true" />
+                              </div>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </section>
             );
           })}
