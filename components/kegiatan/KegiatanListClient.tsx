@@ -4,15 +4,10 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   CalendarIcon,
-  DotsVerticalIcon,
   ExclamationTriangleIcon,
-  EyeOpenIcon,
   InfoCircledIcon,
-  Pencil1Icon,
   PlusIcon,
-  TrashIcon,
 } from '@radix-ui/react-icons';
-import Topbar from '@/components/Topbar';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import {
   Dialog,
@@ -58,23 +53,21 @@ const EMPTY_FORM: KegiatanFormState = {
   tanggalSelesai: '',
 };
 
-function formatDateRange(startIso: string, endIso: string): string {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  const fmt = (d: Date) =>
-    d.toLocaleDateString('id-ID', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  if (
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth()
-  ) {
-    const startDay = start.toLocaleDateString('id-ID', { day: '2-digit' });
-    return `${startDay}–${fmt(end)}`;
-  }
-  return `${fmt(start)}–${fmt(end)}`;
+function formatDateDashed(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || '';
+  return `${get('day')}-${get('month')}-${get('year')}`;
+}
+
+function formatDateRangeDashed(startIso: string, endIso: string): string {
+  return `${formatDateDashed(startIso)} s.d. ${formatDateDashed(endIso)}`;
 }
 
 function toDateInputValue(iso: string): string {
@@ -111,7 +104,7 @@ function KegiatanFormFields({
             value={form.nama}
             onChange={(e) => onChange({ ...form, nama: e.target.value })}
             placeholder="Contoh: PKP Angkatan VII Kabupaten Bogor"
-            className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+            className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
           />
         </div>
         <div>
@@ -127,7 +120,7 @@ function KegiatanFormFields({
           >
             <SelectTrigger
               id={`${idPrefix}-jenis`}
-              className="h-[42px] rounded-lg border-zinc-500 px-3.5 text-sm"
+              className="h-[42px] rounded-lg border-zinc-300 px-3.5 text-sm"
             >
               <SelectValue />
             </SelectTrigger>
@@ -158,7 +151,7 @@ function KegiatanFormFields({
             value={form.penyelenggara}
             onChange={(e) => onChange({ ...form, penyelenggara: e.target.value })}
             placeholder="Contoh: BPSDM Provinsi Jawa Barat"
-            className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+            className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
           />
         </div>
 
@@ -176,7 +169,7 @@ function KegiatanFormFields({
             value={form.lokasi}
             onChange={(e) => onChange({ ...form, lokasi: e.target.value })}
             placeholder="Contoh: Kabupaten Bogor"
-            className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+            className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
           />
         </div>
       </div>
@@ -195,7 +188,7 @@ function KegiatanFormFields({
             required
             value={form.tanggalMulai}
             onChange={(e) => onChange({ ...form, tanggalMulai: e.target.value })}
-            className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+            className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
           />
         </div>
         <div>
@@ -211,7 +204,7 @@ function KegiatanFormFields({
             required
             value={form.tanggalSelesai}
             onChange={(e) => onChange({ ...form, tanggalSelesai: e.target.value })}
-            className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+            className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
           />
         </div>
       </div>
@@ -231,8 +224,6 @@ export default function KegiatanListClient({
   const [kegiatan, setKegiatan] = useState<KegiatanListItem[]>(initialKegiatan);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -281,27 +272,6 @@ export default function KegiatanListClient({
     }
   };
 
-  useEffect(() => {
-    if (!openMenuId) return;
-    const handleOutsideClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest('[data-card-menu]')) {
-        setOpenMenuId(null);
-      }
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpenMenuId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [openMenuId]);
-
   const validateFormDates = (payload: KegiatanFormState): string | null => {
     if (
       payload.tanggalMulai &&
@@ -348,7 +318,6 @@ export default function KegiatanListClient({
   };
 
   const openEditModal = (item: KegiatanListItem) => {
-    setOpenMenuId(null);
     setEditError(null);
     setEditTarget(item);
     setEditForm({
@@ -429,24 +398,41 @@ export default function KegiatanListClient({
   const isAdmin = initialRole === 'SUPER_ADMIN';
 
   return (
-    <div className="space-y-6 pb-12">
-      <Topbar
-        title={isAdmin ? 'Daftar Kegiatan Evaluasi' : 'Kegiatan Evaluasi Saya'}
-        subtitle={
-          isAdmin
-            ? 'Buat kegiatan baru, impor file Excel, atur tim evaluator, dan kelola Ekspose (paparan hasil evaluasi). Istilah: Proper (laporan Proyek Perubahan peserta).'
-            : 'Pilih kegiatan di bawah ini untuk melihat peserta tim Anda, memeriksa laporan Proper (laporan Proyek Perubahan peserta), dan mengisi wawancara'
-        }
-      >
+    <div className="space-y-6 bg-white pb-12">
+      {/* Header Halaman Daftar Kegiatan */}
+      <header className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#087443]">
+            EVALUASI PASCA PELATIHAN
+          </p>
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-950 sm:text-2xl">
+            {isAdmin ? 'Kegiatan evaluasi.' : 'Kegiatan evaluasi saya.'}
+          </h1>
+          <p className="mt-1 text-xs font-normal text-zinc-600 sm:text-[13px]">
+            {isAdmin
+              ? 'Buka kegiatan untuk memantau peserta dan melaksanakan wawancara bersama tim.'
+              : 'Buka kegiatan yang ditugaskan untuk memeriksa Proper peserta tim Anda dan melaksanakan wawancara.'}
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-3.5 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-50"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50"
           >
-            <InfoCircledIcon className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
-            <span>Panduan Alur</span>
+            <InfoCircledIcon className="h-3.5 w-3.5 text-zinc-600" aria-hidden="true" />
+            <span>Panduan alur</span>
           </button>
+
+          <Link
+            href="/unggah-inovasi"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[38px] items-center rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-50"
+          >
+            Link publik unggah inovasi
+          </Link>
 
           {isAdmin && (
             <button
@@ -455,14 +441,14 @@ export default function KegiatanListClient({
                 setCreateError(null);
                 setCreateOpen(true);
               }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#087443] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#065E36]"
             >
               <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Buat Kegiatan</span>
+              <span>Tambah kegiatan</span>
             </button>
           )}
         </div>
-      </Topbar>
+      </header>
 
       {actionError && (
         <StatusBanner
@@ -480,7 +466,7 @@ export default function KegiatanListClient({
           onRetry={reloadKegiatan}
         />
       ) : kegiatan.length === 0 ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center">
+        <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
           <CalendarIcon className="mx-auto mb-3 h-7 w-7 text-zinc-600" aria-hidden="true" />
           <h2 className="text-base font-semibold text-zinc-950">
             {isAdmin
@@ -489,170 +475,144 @@ export default function KegiatanListClient({
           </h2>
           <p className="mx-auto mt-1 max-w-md text-xs text-zinc-600">
             {isAdmin
-              ? 'Klik "Buat Kegiatan" untuk membuat kegiatan Pelatihan Kepemimpinan (PKA = Pelatihan Kepemimpinan Administrator, PKP = Pengawas, PKN = Nasional), lalu impor dua file Excel.'
+              ? 'Klik "Tambah kegiatan" untuk membuat kegiatan Pelatihan Kepemimpinan (PKA, PKP, atau PKN), lalu impor file Excel.'
               : 'Anda belum ditautkan ke tim pada kegiatan apa pun. Hubungi Super Admin untuk penugasan tim.'}
           </p>
           {isAdmin && (
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="mt-5 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+              className="mt-5 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36]"
             >
               <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Buat Kegiatan Pertama</span>
+              <span>Tambah kegiatan pertama</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-          {kegiatan.map((item) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {kegiatan.map((item, idx) => {
             const targetHref = isAdmin
               ? `/kegiatan/${item.id}`
-              : `/kegiatan/${item.id}/wawancara`;
-            const isMenuOpen = openMenuId === item.id;
+              : `/kegiatan/${item.id}/pantau-wawancara`;
+            const cardNumber = kegiatan.length - idx;
+            const progressPct =
+              item.totalPeserta > 0
+                ? Math.min(
+                    100,
+                    Math.round((item.wawancaraSelesaiCount / item.totalPeserta) * 100)
+                  )
+                : 0;
 
             return (
-              <div
+              <article
                 key={item.id}
-                className="relative flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-500"
+                className="interactive-card-lift flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:border-emerald-300 hover:shadow-sm"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="min-w-0 flex-1">
-                      <span className="inline-flex rounded border border-zinc-500 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-950">
-                        {item.jenisPelatihan}
-                      </span>
-                      <h2 className="mt-1.5 line-clamp-2 text-sm font-semibold leading-snug text-zinc-950">
-                        {item.nama}
-                      </h2>
-                      <p className="mt-1 truncate text-[11px] text-zinc-600" title={`${item.penyelenggara} · ${item.lokasi}`}>
-                        {item.penyelenggara} · {item.lokasi}
-                      </p>
-                      <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
-                        {formatDateRange(item.tanggalMulai, item.tanggalSelesai)}
-                      </p>
-                    </div>
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#087443]">
+                    KEGIATAN #{cardNumber}
+                  </p>
 
-                    <div className="relative shrink-0" data-card-menu>
-                      <button
-                        type="button"
-                        aria-label={`Opsi kegiatan ${item.nama}`}
-                        aria-expanded={isMenuOpen}
-                        aria-haspopup="menu"
-                        onClick={() =>
-                          setOpenMenuId((prev) => (prev === item.id ? null : item.id))
-                        }
-                        className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg border border-zinc-500 bg-white text-zinc-700 transition hover:border-zinc-950 hover:bg-zinc-50 hover:text-zinc-950 sm:h-8 sm:w-8"
-                      >
-                        <DotsVerticalIcon className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                  <h2 className="mt-2 text-[15px] font-semibold leading-snug text-zinc-950">
+                    {item.nama}
+                  </h2>
 
-                      {isMenuOpen && (
-                        <div
-                          role="menu"
-                          aria-label={`Menu aksi ${item.nama}`}
-                          className="absolute right-0 top-9 z-20 w-40 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg"
-                        >
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              setDetailTarget(item);
-                            }}
-                            className="flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 hover:text-zinc-950"
-                          >
-                            <EyeOpenIcon className="h-3.5 w-3.5 shrink-0 text-zinc-600" aria-hidden="true" />
-                            <span>Lihat Detail</span>
-                          </button>
-
-                          {isAdmin && (
-                            <>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => openEditModal(item)}
-                                className="flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 hover:text-zinc-950"
-                              >
-                                <Pencil1Icon className="h-3.5 w-3.5 shrink-0 text-zinc-600" aria-hidden="true" />
-                                <span>Ubah</span>
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenMenuId(null);
-                                  setDeleteTarget(item);
-                                }}
-                                className="flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-950 transition hover:bg-zinc-950 hover:text-white"
-                              >
-                                <TrashIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                <span>Hapus</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                  <div className="mt-2 space-y-0.5 text-xs text-zinc-600">
+                    <p>{item.penyelenggara}</p>
+                    <p>{item.lokasi}</p>
                   </div>
 
-                  <div className="mt-3.5 grid grid-cols-4 gap-1.5 border-t border-zinc-200 pt-3 text-center">
-                    <div>
-                      <p className="font-mono text-sm font-semibold text-zinc-950 tabular-nums">
-                        {item.totalPeserta}
-                      </p>
-                      <p className="text-[10px] text-zinc-600">Peserta</p>
+                  <p className="mt-2.5 text-[11.5px] font-medium text-zinc-500 tabular-nums">
+                    {formatDateRangeDashed(item.tanggalMulai, item.tanggalSelesai)}
+                  </p>
+
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between text-[11.5px]">
+                      <span className="text-zinc-600 tabular-nums">
+                        {item.totalPeserta} peserta
+                      </span>
+                      <span className="font-semibold text-zinc-950 tabular-nums">
+                        {item.wawancaraSelesaiCount} selesai
+                      </span>
                     </div>
-                    <div>
-                      <p className="font-mono text-sm font-semibold text-zinc-950 tabular-nums">
-                        {item.totalTim}
-                      </p>
-                      <p className="text-[10px] text-zinc-600">Tim</p>
-                    </div>
-                    <div>
-                      <p className="font-mono text-sm font-semibold text-zinc-950 tabular-nums">
-                        {item.totalProper}
-                      </p>
-                      <p className="text-[10px] text-zinc-600" title="Peserta yang sudah unggah Proper">
-                        Unggah Proper
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-mono text-sm font-semibold text-zinc-950 tabular-nums">
-                        {item.wawancaraSelesaiCount}
-                      </p>
-                      <p className="text-[10px] text-zinc-600">Wawancara Selesai</p>
+                    <div
+                      role="progressbar"
+                      aria-valuenow={item.wawancaraSelesaiCount}
+                      aria-valuemin={0}
+                      aria-valuemax={Math.max(item.totalPeserta, 1)}
+                      aria-label={`Progres wawancara ${item.nama}: ${item.wawancaraSelesaiCount} dari ${item.totalPeserta} peserta selesai`}
+                      className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200"
+                    >
+                      <div
+                        className="h-full rounded-full bg-[#087443] transition-[width] duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
                     </div>
                   </div>
 
                   {isAdmin && item.totalSelisih > 0 && (
-                    <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-zinc-900 bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-950">
-                      <ExclamationTriangleIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                      <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
                       <span className="truncate">
-                        {item.totalSelisih} selisih nilai antara Form Penilaian dan Ekspose
+                        {item.totalSelisih} selisih nilai Form dan Ekspose
                       </span>
                     </div>
                   )}
 
                   {!isAdmin && item.timSaya && item.timSaya.length > 0 && (
-                    <div className="mt-2.5 truncate rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] text-zinc-700">
+                    <div className="mt-3 truncate rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-[#0E5A43]">
                       Tim:{' '}
-                      <span className="font-semibold text-zinc-950">
+                      <span className="font-semibold">
                         {item.timSaya.map((t) => t.namaTim).join(', ')}
                       </span>
                     </div>
                   )}
+
+                  <div className="mt-3">
+                    <Link
+                      href={targetHref}
+                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#087443] underline underline-offset-4 transition hover:text-[#065E36]"
+                    >
+                      <span>Buka kegiatan</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </div>
                 </div>
 
-                <div className="mt-3.5 flex justify-end">
-                  <Link
-                    href={targetHref}
-                    className="inline-flex min-h-[34px] items-center rounded-lg bg-zinc-950 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-zinc-800"
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
+                  {isAdmin ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(item)}
+                        className="inline-flex min-h-[34px] items-center rounded-lg border border-zinc-300 bg-white px-3 py-1 text-[11.5px] font-medium text-zinc-800 transition hover:bg-zinc-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        className="inline-flex min-h-[34px] items-center rounded-lg border border-red-200 bg-red-50 px-3 py-1 text-[11.5px] font-medium text-red-700 transition hover:bg-red-100"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] font-medium text-zinc-600">
+                      {item.jenisPelatihan}
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setDetailTarget(item)}
+                    className="inline-flex min-h-[34px] items-center rounded-lg px-2 text-[11.5px] font-medium text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-950"
                   >
-                    {isAdmin ? 'Kelola Kegiatan' : 'Buka Daftar Wawancara'}
-                  </Link>
+                    Lihat detail
+                  </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -697,7 +657,7 @@ export default function KegiatanListClient({
               <button
                 type="submit"
                 disabled={creating}
-                className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-[40px] rounded-xl bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 {creating ? 'Menyimpan...' : 'Simpan Kegiatan'}
               </button>
@@ -752,7 +712,7 @@ export default function KegiatanListClient({
               <button
                 type="submit"
                 disabled={editing}
-                className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-[40px] rounded-xl bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 {editing ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
@@ -779,13 +739,13 @@ export default function KegiatanListClient({
           {detailTarget && (
             <>
               <DialogBody className="space-y-4">
-                <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                <div className="space-y-2 rounded-xl border border-zinc-200 bg-slate-50 p-4">
                   <div className="flex items-center gap-2">
-                    <span className="rounded border border-zinc-500 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-950">
+                    <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
                       {detailTarget.jenisPelatihan}
                     </span>
-                    <span className="font-mono text-xs text-zinc-600">
-                      {formatDateRange(detailTarget.tanggalMulai, detailTarget.tanggalSelesai)}
+                    <span className="text-xs text-zinc-600 tabular-nums">
+                      {formatDateRangeDashed(detailTarget.tanggalMulai, detailTarget.tanggalSelesai)}
                     </span>
                   </div>
                   <h3 className="text-base font-semibold text-zinc-950">
@@ -796,41 +756,41 @@ export default function KegiatanListClient({
                 <dl className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white px-4 text-xs">
                   <div className="grid grid-cols-[120px_1fr] gap-2 py-2.5">
                     <dt className="text-zinc-600">Penyelenggara</dt>
-                    <dd className="font-medium text-zinc-950">{detailTarget.penyelenggara}</dd>
+                    <dd className="font-semibold text-zinc-950">{detailTarget.penyelenggara}</dd>
                   </div>
                   <div className="grid grid-cols-[120px_1fr] gap-2 py-2.5">
                     <dt className="text-zinc-600">Lokasi</dt>
-                    <dd className="font-medium text-zinc-950">{detailTarget.lokasi}</dd>
+                    <dd className="font-semibold text-zinc-950">{detailTarget.lokasi}</dd>
                   </div>
                   <div className="grid grid-cols-[120px_1fr] gap-2 py-2.5">
                     <dt className="text-zinc-600">Periode</dt>
-                    <dd className="font-mono text-zinc-950">
-                      {formatDateRange(detailTarget.tanggalMulai, detailTarget.tanggalSelesai)}
+                    <dd className="text-zinc-950 tabular-nums">
+                      {formatDateRangeDashed(detailTarget.tanggalMulai, detailTarget.tanggalSelesai)}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                    <p className="font-mono text-base font-semibold text-zinc-950 tabular-nums">
+                  <div className="rounded-xl border border-zinc-200 bg-slate-50 p-3">
+                    <p className="text-base font-bold text-zinc-950 tabular-nums">
                       {detailTarget.totalPeserta}
                     </p>
                     <p className="mt-0.5 text-[11px] text-zinc-600">Peserta</p>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                    <p className="font-mono text-base font-semibold text-zinc-950 tabular-nums">
+                  <div className="rounded-xl border border-zinc-200 bg-slate-50 p-3">
+                    <p className="text-base font-bold text-zinc-950 tabular-nums">
                       {detailTarget.totalTim}
                     </p>
                     <p className="mt-0.5 text-[11px] text-zinc-600">Tim</p>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                    <p className="font-mono text-base font-semibold text-zinc-950 tabular-nums">
+                  <div className="rounded-xl border border-zinc-200 bg-slate-50 p-3">
+                    <p className="text-base font-bold text-zinc-950 tabular-nums">
                       {detailTarget.totalProper}
                     </p>
                     <p className="mt-0.5 text-[11px] text-zinc-600">Unggah Proper</p>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                    <p className="font-mono text-base font-semibold text-zinc-950 tabular-nums">
+                  <div className="rounded-xl border border-zinc-200 bg-slate-50 p-3">
+                    <p className="text-base font-bold text-zinc-950 tabular-nums">
                       {detailTarget.wawancaraSelesaiCount}
                     </p>
                     <p className="mt-0.5 text-[11px] text-zinc-600">Wawancara Selesai</p>
@@ -838,8 +798,8 @@ export default function KegiatanListClient({
                 </div>
 
                 {isAdmin && detailTarget.totalSelisih > 0 && (
-                  <div className="flex items-center gap-2 rounded-xl border border-zinc-900 bg-zinc-100 px-3.5 py-2.5 text-xs font-medium text-zinc-950">
-                    <ExclamationTriangleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950">
+                    <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
                     <span>
                       {detailTarget.totalSelisih} selisih nilai antara Form Penilaian dan Ekspose.
                     </span>
@@ -851,7 +811,7 @@ export default function KegiatanListClient({
                 <button
                   type="button"
                   onClick={() => setDetailTarget(null)}
-                  className="min-h-[40px] rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100"
+                  className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
                 >
                   Tutup
                 </button>
@@ -859,12 +819,12 @@ export default function KegiatanListClient({
                   href={
                     isAdmin
                       ? `/kegiatan/${detailTarget.id}`
-                      : `/kegiatan/${detailTarget.id}/wawancara`
+                      : `/kegiatan/${detailTarget.id}/pantau-wawancara`
                   }
                   onClick={() => setDetailTarget(null)}
-                  className="inline-flex min-h-[40px] items-center rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800"
+                  className="inline-flex min-h-[40px] items-center rounded-xl bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36]"
                 >
-                  {isAdmin ? 'Kelola Kegiatan' : 'Buka Daftar Wawancara'}
+                  {isAdmin ? 'Buka Kegiatan' : 'Buka Pantau Wawancara'}
                 </Link>
               </DialogFooter>
             </>
@@ -903,27 +863,27 @@ export default function KegiatanListClient({
             {isAdmin ? (
               <>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="font-semibold text-zinc-950">1. Buat Kegiatan &amp; Impor Excel</p>
+                  <p className="font-semibold text-zinc-950">1. Tambah Kegiatan &amp; Impor Excel</p>
                   <p className="mt-1 text-zinc-600">
-                    Klik <strong>Buat Kegiatan</strong> lalu buka menu <strong>2. Input Data</strong> untuk mengunggah file Olah Data Survei dan Form Penilaian Wawancara.
+                    Klik <strong>Tambah kegiatan</strong> lalu buka menu <strong>Impor olah data</strong> untuk mengunggah file Olah Data Survei dan Form Penilaian Wawancara.
                   </p>
                 </div>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
                   <p className="font-semibold text-zinc-950">2. Bagi Tim &amp; Bagikan Tautan</p>
                   <p className="mt-1 text-zinc-600">
-                    Buka <strong>3. Pembagian Tim</strong> untuk mengacak peserta &amp; akun Evaluator, lalu salin <strong>Tautan Unggah Peserta</strong> (<code>/unggah-inovasi</code>) agar peserta mengunggah dokumen Proper.
+                    Buka <strong>Tim wawancara</strong> untuk mengacak peserta &amp; akun Evaluator, lalu salin <strong>Link publik unggah inovasi</strong> (<code>/unggah-inovasi</code>) agar peserta mengunggah dokumen Proper.
                   </p>
                 </div>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
                   <p className="font-semibold text-zinc-950">3. Pantau Progres Wawancara</p>
                   <p className="mt-1 text-zinc-600">
-                    Gunakan <strong>4. Pantau Wawancara</strong> untuk mengecek peserta mana yang sudah unggah Proper dan sudah dinilai oleh tim Evaluator.
+                    Gunakan <strong>Pantau wawancara</strong> untuk mengecek peserta yang sudah mengunggah Proper dan sudah dinilai oleh tim Evaluator.
                   </p>
                 </div>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="font-semibold text-zinc-950">4. Analisis &amp; Unduh Slide Ekspose</p>
+                  <p className="font-semibold text-zinc-950">4. Analisis, Rekap &amp; Ekspose</p>
                   <p className="mt-1 text-zinc-600">
-                    Lihat <strong>1. Ringkasan</strong>, <strong>6. Hasil Survei</strong>, <strong>7. Perbandingan</strong>, dan unduh paparan PowerPoint resmi di <strong>8. Slide Ekspose</strong>.
+                    Tinjau <strong>Rekapitulasi keberlanjutan</strong>, <strong>Hasil survei keseluruhan</strong>, <strong>Perbandingan</strong>, dan unduh paparan di <strong>Ekspose data</strong>.
                   </p>
                 </div>
               </>
@@ -932,19 +892,19 @@ export default function KegiatanListClient({
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
                   <p className="font-semibold text-zinc-950">1. Buka Kegiatan Anda</p>
                   <p className="mt-1 text-zinc-600">
-                    Klik <strong>Buka Daftar Wawancara</strong> pada kartu kegiatan yang ditugaskan kepada Anda.
+                    Klik <strong>Buka kegiatan</strong> pada kartu kegiatan yang ditugaskan kepada tim Anda.
                   </p>
                 </div>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
                   <p className="font-semibold text-zinc-950">2. Periksa Dokumen Proper &amp; Nilai Wawancara</p>
                   <p className="mt-1 text-zinc-600">
-                    Klik <strong>Nilai / Lihat</strong> pada setiap peserta untuk memeriksa dokumen Proper yang diunggah peserta dan mengisi nilai 5 kriteria wawancara.
+                    Buka menu <strong>Pantau wawancara</strong> lalu periksa dokumen Proper dan isi nilai 5 kriteria wawancara.
                   </p>
                 </div>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="font-semibold text-zinc-950">3. Tandai Selesai</p>
+                  <p className="font-semibold text-zinc-950">3. Tandai Selesai &amp; Tinjau Rekap Tim</p>
                   <p className="mt-1 text-zinc-600">
-                    Setelah seluruh nilai terisi, klik <strong>Simpan &amp; Tandai Selesai</strong> agar progres tim tercatat lengkap.
+                    Setelah seluruh nilai terisi, klik <strong>Simpan &amp; Tandai Selesai</strong> lalu pantau ringkasannya di <strong>Rekapitulasi keberlanjutan</strong> dan <strong>Hasil survei tim</strong>.
                   </p>
                 </div>
               </>
@@ -954,7 +914,7 @@ export default function KegiatanListClient({
             <button
               type="button"
               onClick={() => setGuideOpen(false)}
-              className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+              className="min-h-[40px] rounded-xl bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36]"
             >
               Mengerti
             </button>

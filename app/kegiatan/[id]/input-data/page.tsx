@@ -187,7 +187,7 @@ export default function InputDataKegiatanPage({
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <TableIcon className="h-4 w-4 text-zinc-950" aria-hidden="true" />
+            <TableIcon className="h-4 w-4 text-[#087443]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-zinc-950">
               Impor File Excel Kegiatan
             </h2>
@@ -202,7 +202,7 @@ export default function InputDataKegiatanPage({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36]"
         >
           <UploadIcon className="h-4 w-4" aria-hidden="true" />
           <span>Impor / Perbarui dari Excel</span>
@@ -218,10 +218,10 @@ export default function InputDataKegiatanPage({
       {error && <StatusBanner tone="error" title="Kesalahan" message={error} />}
 
       {importSummary && (
-        <section className="rounded-2xl border border-zinc-900 bg-white p-5 space-y-3">
+        <section className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-zinc-950">
+              <h3 className="text-sm font-semibold text-[#0E5A43]">
                 Hasil Impor &amp; Akun Evaluator Otomatis
               </h3>
               <p className="mt-0.5 text-xs text-zinc-700">{importSummary.message}</p>
@@ -231,19 +231,19 @@ export default function InputDataKegiatanPage({
                 <button
                   type="button"
                   onClick={handleCopyAllCredentials}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-900 hover:bg-zinc-100"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#0E5A43] transition hover:bg-emerald-100"
                 >
                   {copiedCreds ? (
-                    <CheckIcon className="h-3 w-3 text-zinc-950" aria-hidden="true" />
+                    <CheckIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
                   ) : (
-                    <CopyIcon className="h-3 w-3 text-zinc-700" aria-hidden="true" />
+                    <CopyIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
                   )}
                   <span>{copiedCreds ? 'Kredensial Disalin' : 'Salin Semua Kredensial'}</span>
                 </button>
               )}
               <Link
                 href={`/kegiatan/${params.id}/pembagian-tim`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#087443] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#065E36]"
               >
                 <span>Lanjut ke 3. Pembagian Tim</span>
                 <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
@@ -251,7 +251,7 @@ export default function InputDataKegiatanPage({
               <button
                 type="button"
                 onClick={() => setImportSummary(null)}
-                className="rounded-lg border border-zinc-500 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-900 hover:bg-zinc-100"
+                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 transition hover:bg-zinc-100"
               >
                 Tutup
               </button>
@@ -264,26 +264,30 @@ export default function InputDataKegiatanPage({
                 <caption className="sr-only">
                   Daftar akun evaluator yang dibuat atau ditautkan otomatis saat impor Excel
                 </caption>
-                <thead className="bg-zinc-50 text-zinc-700">
+                <thead className="bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                   <tr>
-                    <th scope="col" className="px-3 py-2 font-semibold">Tim</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Nama Akun</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Username / NIP Login</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Kata Sandi Awal</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Status</th>
+                    <th scope="col" className="px-3 py-2">Tim</th>
+                    <th scope="col" className="px-3 py-2">Nama Akun</th>
+                    <th scope="col" className="px-3 py-2">Username / NIP Login</th>
+                    <th scope="col" className="px-3 py-2">Kata Sandi Awal</th>
+                    <th scope="col" className="px-3 py-2">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
                   {importSummary.accounts.map((acc) => (
-                    <tr key={acc.timId}>
-                      <td className="px-3 py-2 font-medium text-zinc-950">{acc.namaTim}</td>
-                      <td className="px-3 py-2 text-zinc-800">{acc.nama}</td>
-                      <td className="px-3 py-2 font-mono text-zinc-950">{acc.username}</td>
-                      <td className="px-3 py-2 font-mono font-semibold text-zinc-950">
+                    <tr key={acc.timId} className="hover:bg-slate-50/70">
+                      <td className="px-3 py-2">
+                        <span className="inline-flex items-center rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#0E5A43]">
+                          {acc.namaTim}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 font-bold text-[#0E5A43]">{acc.nama}</td>
+                      <td className="px-3 py-2 text-zinc-900 tabular-nums">{acc.username}</td>
+                      <td className="px-3 py-2 font-semibold text-zinc-950 tabular-nums">
                         {acc.sandiAwal || 'Sudah ada / lihat di Akun Evaluator'}
                       </td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex rounded border border-zinc-400 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-800">
+                        <span className="inline-flex rounded border border-zinc-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-zinc-800">
                           {acc.status === 'created'
                             ? 'Akun baru (wajib ganti sandi)'
                             : 'Ditautkan ke akun aktif'}
@@ -299,50 +303,50 @@ export default function InputDataKegiatanPage({
       )}
 
       {selisihImport.length > 0 && (
-        <section className="rounded-2xl border border-zinc-900 bg-zinc-50 p-5">
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <div className="flex items-start gap-2.5">
             <ExclamationTriangleIcon
-              className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950"
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
               aria-hidden="true"
             />
             <div>
-              <h3 className="text-sm font-semibold text-zinc-950">
+              <h3 className="text-sm font-semibold text-amber-950">
                 Selisih Nilai Antarfile Excel ({selisihImport.length} temuan)
               </h3>
-              <p className="mt-0.5 text-xs text-zinc-700">
+              <p className="mt-0.5 text-xs text-amber-900">
                 Daftar ini membandingkan file Form Penilaian dengan sheet Ekspose (lembar paparan).
                 Semua perhitungan memakai nilai dari Form Penilaian.
               </p>
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-amber-200 bg-white">
             <table className="min-w-full divide-y divide-zinc-200 text-left text-xs">
               <caption className="sr-only">
                 Daftar selisih nilai antara file Form Penilaian dan sheet Ekspose
               </caption>
-              <thead className="bg-zinc-50 text-zinc-700">
+              <thead className="bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                 <tr>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Peserta</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">NIP (Nomor Induk Pegawai)</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Kriteria</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Form Penilaian</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Ekspose</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Catatan</th>
+                  <th scope="col" className="px-3 py-2.5">Peserta</th>
+                  <th scope="col" className="px-3 py-2.5">NIP (Nomor Induk Pegawai)</th>
+                  <th scope="col" className="px-3 py-2.5">Kriteria</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Form Penilaian</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Ekspose</th>
+                  <th scope="col" className="px-3 py-2.5">Catatan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
                 {selisihImport.map((s) => (
-                  <tr key={s.id} className="hover:bg-zinc-50">
-                    <td className="px-3 py-2.5 font-medium text-zinc-950">{s.pesertaNama}</td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-zinc-600">
+                  <tr key={s.id} className="hover:bg-slate-50">
+                    <td className="px-3 py-2.5 font-bold text-[#0E5A43]">{s.pesertaNama}</td>
+                    <td className="px-3 py-2.5 text-[11.5px] text-zinc-600 tabular-nums">
                       {s.pesertaNip || '-'}
                     </td>
-                    <td className="px-3 py-2.5 text-zinc-800">{s.kriteriaLabel}</td>
-                    <td className="px-3 py-2.5 text-right font-mono font-semibold text-zinc-950">
+                    <td className="px-3 py-2.5 font-semibold text-zinc-900">{s.kriteriaLabel}</td>
+                    <td className="px-3 py-2.5 text-right font-bold text-[#087443] tabular-nums">
                       {s.nilaiForm === null ? 'Belum dinilai' : s.nilaiForm}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono text-zinc-600">
+                    <td className="px-3 py-2.5 text-right font-medium text-zinc-700 tabular-nums">
                       {s.nilaiEkspose === null ? 'Belum dinilai' : s.nilaiEkspose}
                     </td>
                     <td className="px-3 py-2.5 text-zinc-600">{s.catatan}</td>
@@ -365,8 +369,8 @@ export default function InputDataKegiatanPage({
               nama tim dari Excel, dan kelengkapan nilai wawancara (10 peserta per halaman).
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded border border-zinc-400 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-800">
-            <LockClosedIcon className="h-3 w-3" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#0E5A43]">
+            <LockClosedIcon className="h-3 w-3 text-[#087443]" aria-hidden="true" />
             Profil &amp; Survei Terkunci
           </span>
         </div>
@@ -389,17 +393,17 @@ export default function InputDataKegiatanPage({
                 <caption className="sr-only">
                   Pratinjau daftar peserta terimpor beserta jabatan, tim, dan ringkasan skor survei serta wawancara
                 </caption>
-                <thead className="bg-zinc-50 text-zinc-700">
+                <thead className="bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                   <tr>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">No</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">Nama &amp; NIP</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">Jabatan &amp; Instansi Saat Ini</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">Tim (dari Excel)</th>
-                    <th scope="col" className="px-3 py-2.5 text-center font-semibold">
+                    <th scope="col" className="px-3 py-2.5">No</th>
+                    <th scope="col" className="px-3 py-2.5">Nama &amp; NIP</th>
+                    <th scope="col" className="px-3 py-2.5">Jabatan &amp; Instansi Saat Ini</th>
+                    <th scope="col" className="px-3 py-2.5">Tim (dari Excel)</th>
+                    <th scope="col" className="px-3 py-2.5 text-center">
                       Nilai Terisi (dari 5 kriteria)
                     </th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-semibold">Survei</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-semibold">Wawancara</th>
+                    <th scope="col" className="px-3 py-2.5 text-right">Survei</th>
+                    <th scope="col" className="px-3 py-2.5 text-right">Wawancara</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
@@ -408,31 +412,42 @@ export default function InputDataKegiatanPage({
                       (w: any) => typeof w.nilai === 'number'
                     ).length;
                     const rowNumber = (page - 1) * pageSize + idx + 1;
+                    const timLabel = p.tim?.namaTim || p.namaTimExcel || null;
                     return (
-                      <tr key={p.id} className="hover:bg-zinc-50">
-                        <td className="px-3 py-2.5 font-mono text-zinc-500">{rowNumber}</td>
+                      <tr key={p.id} className="hover:bg-slate-50">
+                        <td className="px-3 py-2.5 text-zinc-500 tabular-nums">{rowNumber}</td>
                         <td className="px-3 py-2.5">
-                          <div className="font-semibold text-zinc-950">{p.nama}</div>
-                          <div className="font-mono text-[11px] text-zinc-500">{p.nip || '-'}</div>
+                          <div className="font-bold text-[#0E5A43]">{p.nama}</div>
+                          <div className="mt-0.5 text-[11.5px] text-zinc-500 tabular-nums">
+                            {p.nip || '-'}
+                          </div>
                         </td>
-                        <td className="px-3 py-2.5 text-zinc-700">
-                          <div>{p.jabatanSaatIni || p.jabatanPelatihan || '-'}</div>
-                          <div className="text-[11px] text-zinc-500">
+                        <td className="px-3 py-2.5">
+                          <div className="font-bold text-zinc-900 leading-snug">
+                            {p.jabatanSaatIni || p.jabatanPelatihan || '-'}
+                          </div>
+                          <div className="mt-0.5 text-[11.5px] font-normal text-zinc-500">
                             {p.instansi || p.instansiPelatihan || '-'}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-zinc-800">
-                          {p.tim?.namaTim || p.namaTimExcel || '-'}
+                        <td className="px-3 py-2.5">
+                          {timLabel ? (
+                            <span className="inline-flex items-center rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#0E5A43]">
+                              {timLabel}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-500">-</span>
+                          )}
                         </td>
-                        <td className="px-3 py-2.5 text-center font-mono text-zinc-800">
+                        <td className="px-3 py-2.5 text-center font-semibold text-zinc-800 tabular-nums">
                           {filledCount} dari 5
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono">
+                        <td className="px-3 py-2.5 text-right font-semibold text-[#1D4ED8] tabular-nums">
                           {typeof p.hasil?.rataSurveiL === 'number'
                             ? p.hasil.rataSurveiL.toFixed(2)
                             : 'Belum dinilai'}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-semibold text-zinc-950">
+                        <td className="px-3 py-2.5 text-right font-bold text-[#087443] tabular-nums">
                           {typeof p.hasil?.rataWawancaraM === 'number'
                             ? p.hasil.rataWawancaraM.toFixed(2)
                             : 'Belum dinilai'}

@@ -9,7 +9,7 @@ import {
   LockClosedIcon,
   Pencil1Icon,
   PlusIcon,
-  ReloadIcon,
+  TrashIcon,
 } from '@radix-ui/react-icons';
 import Topbar from '@/components/Topbar';
 import {
@@ -72,6 +72,15 @@ export default function KelolaEvaluatorPage() {
   const [deactivateTarget, setDeactivateTarget] = useState<EvaluatorUser | null>(null);
   const [togglingAktif, setTogglingAktif] = useState(false);
 
+  const [deleteTarget, setDeleteTarget] = useState<EvaluatorUser | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const invalidateEvaluatorRelatedCaches = () => {
+    invalidateClientCache('/api/users');
+    invalidateClientCache('/api/kegiatan');
+    invalidateClientCache('/api/peserta');
+  };
+
   const [visiblePassIds, setVisiblePassIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -110,7 +119,7 @@ export default function KelolaEvaluatorPage() {
         setEditError(json.error || 'Gagal memperbarui profil Evaluator.');
         return;
       }
-      invalidateClientCache('/api/users');
+      invalidateEvaluatorRelatedCaches();
       setEditTarget(null);
       setBanner({ tone: 'success', text: `Data Evaluator ${json.data.nama} berhasil diperbarui.` });
       await loadUsers({ force: true, silent: true });
@@ -166,6 +175,12 @@ export default function KelolaEvaluatorPage() {
     e.preventDefault();
     setCreateError(null);
     setBanner(null);
+    if (form.password.trim().length > 0 && form.password.length < 6) {
+      setCreateError(
+        'Kata sandi awal minimal 6 karakter (atau kosongkan untuk memakai sandi default Evaluator123).'
+      );
+      return;
+    }
     setCreating(true);
     try {
       const json = await apiFetchJson<{
@@ -184,7 +199,7 @@ export default function KelolaEvaluatorPage() {
         );
         return;
       }
-      invalidateClientCache('/api/users');
+      invalidateEvaluatorRelatedCaches();
       setCreateOpen(false);
       setCreateError(null);
       setForm({ nama: '', nip: '', email: '', password: '' });
@@ -221,7 +236,7 @@ export default function KelolaEvaluatorPage() {
         );
         return;
       }
-      invalidateClientCache('/api/users');
+      invalidateEvaluatorRelatedCaches();
       setResetTarget(null);
       setResetPassword('');
       setResetError(null);
@@ -254,7 +269,7 @@ export default function KelolaEvaluatorPage() {
         });
         return;
       }
-      invalidateClientCache('/api/users');
+      invalidateEvaluatorRelatedCaches();
       setDeactivateTarget(null);
       await loadUsers({ force: true, silent: true });
     } catch (err: unknown) {
@@ -264,6 +279,42 @@ export default function KelolaEvaluatorPage() {
       });
     } finally {
       setTogglingAktif(false);
+    }
+  };
+
+  const handleDeleteUser = async (u: EvaluatorUser) => {
+    setBanner(null);
+    setDeleting(true);
+    try {
+      const json = await apiFetchJson<{
+        success: boolean;
+        message?: string;
+        error?: string;
+      }>(`/api/users/${u.id}`, {
+        method: 'DELETE',
+        fallbackError: 'Gagal menghapus akun Evaluator. Coba muat ulang halaman.',
+      });
+      if (!json.success) {
+        setBanner({
+          tone: 'error',
+          text: json.error || 'Gagal menghapus akun Evaluator.',
+        });
+        return;
+      }
+      invalidateEvaluatorRelatedCaches();
+      setDeleteTarget(null);
+      setBanner({
+        tone: 'success',
+        text: json.message || `Akun Evaluator ${u.nama} berhasil dihapus.`,
+      });
+      await loadUsers({ force: true, silent: true });
+    } catch (err: unknown) {
+      setBanner({
+        tone: 'error',
+        text: formatClientErrorMessage(err, 'Gagal menghapus akun Evaluator.'),
+      });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -280,7 +331,7 @@ export default function KelolaEvaluatorPage() {
             setShowCreatePass(false);
             setCreateOpen(true);
           }}
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800"
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36]"
         >
           <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Tambah Evaluator</span>
@@ -319,7 +370,7 @@ export default function KelolaEvaluatorPage() {
                 Daftar akun evaluator beserta NIP, tim yang ditangani, status kata sandi, dan status keaktifan
               </caption>
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 font-semibold text-zinc-800">
+                <tr className="border-b border-zinc-200 bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                   <th scope="col" className="px-4 py-3">Nama Evaluator</th>
                   <th scope="col" className="px-4 py-3">NIP / Username</th>
                   <th scope="col" className="px-4 py-3">Tim yang Ditangani</th>
@@ -335,21 +386,32 @@ export default function KelolaEvaluatorPage() {
                     const isVisible = Boolean(visiblePassIds[u.id]);
                     const hasVaultPass = Boolean(u.revealedPassword);
                     return (
-                    <tr key={u.id} className="hover:bg-zinc-50/70">
+                    <tr key={u.id} className="transition-colors hover:bg-slate-50">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-zinc-950">{u.nama}</p>
-                        {u.email && <p className="text-[11px] text-zinc-600">{u.email}</p>}
+                        <p className="font-bold text-[#0E5A43]">{u.nama}</p>
+                        {u.email && <p className="mt-0.5 text-[11.5px] text-zinc-500">{u.email}</p>}
                       </td>
-                      <td className="px-4 py-3 font-mono text-zinc-900">{u.nip || '-'}</td>
+                      <td className="px-4 py-3 font-medium text-zinc-900 tabular-nums">{u.nip || '-'}</td>
                       <td className="px-4 py-3 text-zinc-700">
-                        {u.timDiampu.length > 0
-                          ? u.timDiampu.map((t) => `${t.namaTim} (${t.kegiatan.nama})`).join(', ')
-                          : 'Belum ditugaskan ke tim mana pun'}
+                        {u.timDiampu.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {u.timDiampu.map((t) => (
+                              <span
+                                key={`${t.namaTim}-${t.kegiatan.nama}`}
+                                className="inline-flex items-center rounded-lg border border-emerald-600 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-[#0E5A43]"
+                              >
+                                {t.namaTim} · {t.kegiatan.nama}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-zinc-500">Belum ditugaskan ke tim mana pun</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {hasVaultPass ? (
                           <div className="inline-flex items-center gap-1.5">
-                            <span className="min-w-[96px] rounded border border-zinc-300 bg-zinc-50 px-2 py-1 font-mono text-[11px] font-medium text-zinc-950">
+                            <span className="min-w-[96px] rounded border border-zinc-200 bg-slate-50 px-2.5 py-1 text-[11.5px] font-semibold text-zinc-950 tabular-nums">
                               {isVisible ? u.revealedPassword : '••••••••'}
                             </span>
                             <button
@@ -362,7 +424,7 @@ export default function KelolaEvaluatorPage() {
                               }
                               aria-label={isVisible ? `Sembunyikan sandi ${u.nama}` : `Lihat sandi ${u.nama}`}
                               aria-pressed={isVisible}
-                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg border border-zinc-500 bg-white text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-950 sm:h-8 sm:w-8"
+                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:bg-zinc-100 hover:text-[#087443] sm:h-8 sm:w-8"
                             >
                               {isVisible ? (
                                 <EyeClosedIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -374,10 +436,10 @@ export default function KelolaEvaluatorPage() {
                               type="button"
                               onClick={() => void handleCopyPassword(u.id, u.revealedPassword!)}
                               aria-label={`Salin sandi ${u.nama}`}
-                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg border border-zinc-500 bg-white text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-950 sm:h-8 sm:w-8"
+                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:bg-zinc-100 hover:text-[#087443] sm:h-8 sm:w-8"
                             >
                               {copiedId === u.id ? (
-                                <CheckIcon className="h-3.5 w-3.5 text-zinc-950" aria-hidden="true" />
+                                <CheckIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                               ) : (
                                 <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
@@ -392,17 +454,19 @@ export default function KelolaEvaluatorPage() {
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex rounded px-2 py-0.5 text-[11px] font-medium ${
-                              u.aktif ? 'bg-zinc-950 text-white' : 'border border-zinc-500 text-zinc-600'
+                            className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                              u.aktif
+                                ? 'border-emerald-200 bg-emerald-50 text-[#0E5A43]'
+                                : 'border-slate-200 bg-slate-100 text-slate-700'
                             }`}
                           >
                             {u.aktif ? 'Aktif' : 'Nonaktif'}
                           </span>
                           <span
-                            className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-medium ${
+                            className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold ${
                               u.mustChangePassword
-                                ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
-                                : 'border-zinc-400 bg-white text-zinc-700'
+                                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                                : 'border-zinc-300 bg-white text-zinc-700'
                             }`}
                           >
                             {u.mustChangePassword
@@ -424,7 +488,7 @@ export default function KelolaEvaluatorPage() {
                               });
                               setEditError(null);
                             }}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-zinc-500 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-950 hover:bg-zinc-100"
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-900 transition hover:bg-zinc-100"
                           >
                             <Pencil1Icon className="h-3 w-3" aria-hidden="true" />
                             <span>Ubah</span>
@@ -437,7 +501,7 @@ export default function KelolaEvaluatorPage() {
                               setResetError(null);
                               setShowResetPass(false);
                             }}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-zinc-500 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-950 hover:bg-zinc-100"
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-900 transition hover:bg-zinc-100"
                           >
                             <LockClosedIcon className="h-3 w-3" aria-hidden="true" />
                             <span>Reset Sandi</span>
@@ -456,9 +520,18 @@ export default function KelolaEvaluatorPage() {
                                 ? 'Nonaktifkan (Evaluator tidak bisa masuk)'
                                 : 'Aktifkan kembali akun Evaluator'
                             }
-                            className="min-h-[34px] rounded-lg border border-zinc-500 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950"
+                            className="min-h-[34px] rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 transition hover:bg-zinc-100 hover:text-zinc-950"
                           >
                             {u.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(u)}
+                            title={`Hapus permanen akun Evaluator ${u.nama}`}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-[#991B1B] transition hover:bg-red-100"
+                          >
+                            <TrashIcon className="h-3 w-3" aria-hidden="true" />
+                            <span>Hapus</span>
                           </button>
                         </div>
                       </td>
@@ -521,7 +594,7 @@ export default function KelolaEvaluatorPage() {
                   value={form.nama}
                   onChange={(e) => setForm({ ...form, nama: e.target.value })}
                   placeholder="Contoh: Budi Santoso"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
@@ -530,22 +603,22 @@ export default function KelolaEvaluatorPage() {
                   htmlFor="ev-nip"
                   className="mb-1.5 block text-xs font-semibold text-zinc-900"
                 >
-                  NIP <span className="text-zinc-600">*</span>
+                  NIP / Username Login <span className="text-zinc-600">*</span>
                 </label>
                 <input
                   id="ev-nip"
                   name="nip"
                   type="text"
                   autoComplete="off"
-                  inputMode="numeric"
+                  inputMode="text"
                   required
                   value={form.nip}
                   onChange={(e) => setForm({ ...form, nip: e.target.value })}
-                  placeholder="Contoh: 197905012009021001"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  placeholder="Contoh: 197905012009021001 atau budisantoso"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
                 <p className="mt-1 text-[11px] text-zinc-600">
-                  Masukkan NIP 18 digit tanpa spasi (contoh: 197905012009021001).
+                  Bisa diisi NIP 18 digit atau username singkat tanpa spasi.
                 </p>
               </div>
 
@@ -565,29 +638,39 @@ export default function KelolaEvaluatorPage() {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="Contoh: evaluator@bpsdm.jabarprov.go.id"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="ev-pass"
-                  className="mb-1.5 block text-xs font-semibold text-zinc-900"
-                >
-                  Kata Sandi Awal (minimal 6 karakter) <span className="text-zinc-600">*</span>
-                </label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="ev-pass"
+                    className="block text-xs font-semibold text-zinc-900"
+                  >
+                    Kata Sandi Awal (Opsional · Bebas)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({ ...form, password: 'Evaluator123' });
+                      setShowCreatePass(true);
+                    }}
+                    className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#0E5A43] transition hover:bg-emerald-100"
+                  >
+                    Isi Default (Evaluator123)
+                  </button>
+                </div>
                 <div className="relative">
                   <input
                     id="ev-pass"
                     name="new-password"
                     type={showCreatePass ? 'text' : 'password'}
                     autoComplete="new-password"
-                    required
-                    minLength={6}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="Masukkan kata sandi awal"
-                    className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white pl-3.5 pr-12 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                    placeholder="Kosongkan untuk default: Evaluator123"
+                    className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white pl-3.5 pr-12 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                   />
                   <button
                     type="button"
@@ -603,6 +686,10 @@ export default function KelolaEvaluatorPage() {
                     )}
                   </button>
                 </div>
+                <p className="mt-1 text-[11px] text-zinc-600">
+                  Bebas ketik kata sandi sendiri (min. 6 karakter) atau biarkan kosong untuk otomatis
+                  memakai <span className="font-mono font-semibold text-zinc-900">Evaluator123</span>.
+                </p>
               </div>
             </DialogBody>
 
@@ -610,14 +697,14 @@ export default function KelolaEvaluatorPage() {
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="min-h-[40px] rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100"
+                className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={creating}
-                className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-[40px] rounded-lg bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 {creating ? 'Menyimpan...' : 'Buat Akun'}
               </button>
@@ -672,7 +759,7 @@ export default function KelolaEvaluatorPage() {
                     value={resetPassword}
                     onChange={(e) => setResetPassword(e.target.value)}
                     placeholder="Masukkan kata sandi baru"
-                    className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white pl-3.5 pr-12 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                    className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white pl-3.5 pr-12 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                   />
                   <button
                     type="button"
@@ -695,14 +782,14 @@ export default function KelolaEvaluatorPage() {
               <button
                 type="button"
                 onClick={() => setResetTarget(null)}
-                className="min-h-[40px] rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100"
+                className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={resetting}
-                className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-[40px] rounded-lg bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 {resetting ? 'Mereset...' : 'Reset Kata Sandi'}
               </button>
@@ -749,7 +836,7 @@ export default function KelolaEvaluatorPage() {
                   required
                   value={editForm.nama}
                   onChange={(e) => setEditForm({ ...editForm, nama: e.target.value })}
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
               <div>
@@ -765,7 +852,7 @@ export default function KelolaEvaluatorPage() {
                   required
                   value={editForm.nip}
                   onChange={(e) => setEditForm({ ...editForm, nip: e.target.value })}
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 font-mono text-sm text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 font-mono text-sm text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
               <div>
@@ -780,7 +867,7 @@ export default function KelolaEvaluatorPage() {
                   type="email"
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
             </DialogBody>
@@ -788,14 +875,14 @@ export default function KelolaEvaluatorPage() {
               <button
                 type="button"
                 onClick={() => setEditTarget(null)}
-                className="min-h-[40px] rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100"
+                className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-[40px] rounded-lg bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 {savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
@@ -821,6 +908,33 @@ export default function KelolaEvaluatorPage() {
         onConfirm={() => {
           if (deactivateTarget) {
             void handleToggleAktif(deactivateTarget);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+        title="Hapus Akun Evaluator Permanen?"
+        description={
+          deleteTarget
+            ? `Akun ${deleteTarget.nama} (${deleteTarget.nip || '-'}) akan dihapus secara permanen.${
+                deleteTarget.timDiampu.length > 0
+                  ? ` Penugasan pada ${deleteTarget.timDiampu.length} tim (${deleteTarget.timDiampu
+                      .map((t) => t.namaTim)
+                      .join(', ')}) akan dilepas tanpa menghapus data peserta maupun nilai wawancara.`
+                  : ' Tindakan ini tidak dapat dibatalkan.'
+              }`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Akun"
+        tone="danger"
+        loading={deleting}
+        onConfirm={() => {
+          if (deleteTarget) {
+            void handleDeleteUser(deleteTarget);
           }
         }}
       />

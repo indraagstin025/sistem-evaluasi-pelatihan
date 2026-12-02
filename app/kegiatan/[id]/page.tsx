@@ -38,7 +38,7 @@ export default async function KegiatanDetailPage({
   if (user.mustChangePassword) redirect('/ganti-sandi');
 
   if (user.role === 'EVALUATOR') {
-    redirect(`/kegiatan/${params.id}/wawancara`);
+    redirect(`/kegiatan/${params.id}/pantau-wawancara`);
   }
 
   return (

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireSession } from '@/lib/auth';
+import { canAccessKegiatan, requireSession } from '@/lib/auth';
 import { handleApiError } from '@/lib/api-error';
 import { isValidNumber } from '@/lib/hitung';
 import {
@@ -15,7 +15,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const guard = await requireSession(['SUPER_ADMIN']);
+  const guard = await requireSession();
   if (!guard.ok) return guard.response;
 
   try {
@@ -25,6 +25,105 @@ export async function GET(request: Request) {
       return NextResponse.json(
         { success: false, error: 'Parameter kegiatanId wajib diisi.' },
         { status: 400 }
+      );
+    }
+
+    const allowed = await canAccessKegiatan(guard.user, kegiatanId);
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: 'Anda tidak terdaftar pada kegiatan ini.' },
+        { status: 403 }
+      );
+    }
+
+    const isAdmin = guard.user.role === 'SUPER_ADMIN';
+
+    if (!isAdmin) {
+      const [kegiatan, listPeserta] = await Promise.all([
+        prisma.kegiatan.findUnique({ where: { id: kegiatanId } }),
+        prisma.peserta.findMany({
+          where: { kegiatanId, tim: { evaluatorId: guard.user.id } },
+          include: {
+            survey: {
+              where: { responden: 'alumni', kode: { in: ['L4_01', 'L4_02', 'L4_03'] } },
+            },
+            wawancara: true,
+            hasil: true,
+            tim: { select: { namaTim: true } },
+            inovasiProper: { select: { id: true } },
+          },
+          orderBy: { nama: 'asc' },
+        }),
+      ]);
+
+      if (!kegiatan) {
+        return NextResponse.json(
+          { success: false, error: 'Kegiatan tidak ditemukan.' },
+          { status: 404 }
+        );
+      }
+
+      const mappedTeam = listPeserta.map((p) => {
+        const s_panjang = p.survey.find((s) => s.kode === 'L4_01')?.skor;
+        const s_tujuan = p.survey.find((s) => s.kode === 'L4_02')?.skor;
+        const s_manfaat = p.survey.find((s) => s.kode === 'L4_03')?.skor;
+
+        const w_menengah = p.wawancara.find((w) => w.kriteria === 'menengah')?.nilai;
+        const w_panjang = p.wawancara.find((w) => w.kriteria === 'jangkaPanjang')?.nilai;
+        const w_tujuan = p.wawancara.find((w) => w.kriteria === 'seluruhTujuan')?.nilai;
+        const w_manfaat = p.wawancara.find((w) => w.kriteria === 'manfaat')?.nilai;
+        const w_komunikasi = p.wawancara.find((w) => w.kriteria === 'komunikasi')?.nilai;
+        const filledNilai = p.wawancara.filter((w) => isValidNumber(w.nilai)).length;
+        const hasProper = Boolean(p.inovasiProper);
+        const isSelesai = Boolean(hasProper && p.wawancaraSelesaiAt);
+
+        return {
+          id: p.id,
+          nama: p.nama,
+          nip: p.nip || null,
+          jabatanPelatihan: p.jabatanPelatihan,
+          jabatanSaatIni: p.jabatanSaatIni,
+          instansi: p.instansi || p.instansiPelatihan || null,
+          timNama: p.tim?.namaTim || p.namaTimExcel || null,
+          hasProper,
+          wawancaraSelesaiAt: p.wawancaraSelesaiAt ? p.wawancaraSelesaiAt.toISOString() : null,
+          filledNilai,
+          isSelesai,
+          s_panjang,
+          s_tujuan,
+          s_manfaat,
+          w_menengah,
+          w_panjang,
+          w_tujuan,
+          w_manfaat,
+          w_komunikasi,
+          L: p.hasil?.rataSurveiL ?? null,
+          M: p.hasil?.rataWawancaraM ?? null,
+          totalForm: p.hasil?.totalForm ?? null,
+          selisih: p.hasil?.selisih ?? null,
+          rangeSurvei: p.hasil?.rangeSurvei ?? null,
+          rangeWawancara: p.hasil?.rangeWawancara ?? null,
+          isSurveiKosong: !isValidNumber(p.hasil?.rataSurveiL),
+          isWawancaraKosong:
+            !isValidNumber(w_panjang) && !isValidNumber(w_tujuan) && !isValidNumber(w_manfaat),
+        };
+      });
+
+      return NextResponse.json(
+        {
+          success: true,
+          viewerRole: 'EVALUATOR',
+          kegiatan,
+          ringkasan: {
+            totalPeserta: mappedTeam.length,
+          },
+          peserta: mappedTeam,
+        },
+        {
+          headers: {
+            'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          },
+        }
       );
     }
 
@@ -39,6 +138,7 @@ export async function GET(request: Request) {
           wawancara: true,
           hasil: true,
           tim: { select: { namaTim: true } },
+          inovasiProper: { select: { id: true } },
         },
         orderBy: { nama: 'asc' },
       }),
@@ -55,7 +155,8 @@ export async function GET(request: Request) {
       );
     }
 
-    // Pembatasan tampilan NIP (Bab 3.3): NIP tidak disertakan pada data Ekspose
+    // NIP disertakan hanya untuk mode Tabel Ekspose Data (Super Admin);
+    // 6 Slide Paparan, PPTX, dan prompt AI Gemini tidak pernah menampilkan atau mengirim NIP.
     const mapped = listPeserta.map((p) => {
       const s_panjang = p.survey.find((s) => s.kode === 'L4_01')?.skor;
       const s_tujuan = p.survey.find((s) => s.kode === 'L4_02')?.skor;
@@ -66,14 +167,22 @@ export async function GET(request: Request) {
       const w_tujuan = p.wawancara.find((w) => w.kriteria === 'seluruhTujuan')?.nilai;
       const w_manfaat = p.wawancara.find((w) => w.kriteria === 'manfaat')?.nilai;
       const w_komunikasi = p.wawancara.find((w) => w.kriteria === 'komunikasi')?.nilai;
+      const filledNilai = p.wawancara.filter((w) => isValidNumber(w.nilai)).length;
+      const hasProper = Boolean(p.inovasiProper);
+      const isSelesai = Boolean(hasProper && p.wawancaraSelesaiAt);
 
       return {
         id: p.id,
         nama: p.nama,
+        nip: p.nip || null,
         jabatanPelatihan: p.jabatanPelatihan,
         jabatanSaatIni: p.jabatanSaatIni,
-        instansi: p.instansi,
+        instansi: p.instansi || p.instansiPelatihan || null,
         timNama: p.tim?.namaTim || p.namaTimExcel || null,
+        hasProper,
+        wawancaraSelesaiAt: p.wawancaraSelesaiAt ? p.wawancaraSelesaiAt.toISOString() : null,
+        filledNilai,
+        isSelesai,
         s_panjang,
         s_tujuan,
         s_manfaat,
@@ -144,6 +253,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         success: true,
+        viewerRole: 'SUPER_ADMIN',
         kegiatan,
         rekap: rekapMap,
         konfirmasiWawancara,

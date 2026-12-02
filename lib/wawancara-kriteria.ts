@@ -29,7 +29,7 @@ export const WAWANCARA_KRITERIA: KriteriaWawancaraMeta[] = [
     no: 1,
     key: 'menengah',
     bobot: 20,
-    judul: 'Target jangka menengah tercapai',
+    judul: 'Target Jangka Menengah',
     petunjukPertanyaan:
       'Apakah target jangka menengah peserta tercapai? Nilai berdasarkan bukti dari dokumen Proper (laporan Proyek Perubahan peserta) dan konfirmasi peserta.',
     masukRataM: false,
@@ -44,7 +44,7 @@ export const WAWANCARA_KRITERIA: KriteriaWawancaraMeta[] = [
     no: 2,
     key: 'jangkaPanjang',
     bobot: 20,
-    judul: 'Target jangka panjang tercapai',
+    judul: 'Target Jangka Panjang',
     petunjukPertanyaan:
       'Apakah target jangka panjang peserta tercapai? Nilai berdasarkan bukti dari dokumen Proper dan konfirmasi peserta.',
     masukRataM: true,
@@ -59,30 +59,30 @@ export const WAWANCARA_KRITERIA: KriteriaWawancaraMeta[] = [
     no: 3,
     key: 'seluruhTujuan',
     bobot: 20,
-    judul: 'Seluruh tujuan Proper tercapai',
+    judul: 'Ketercapaian Tujuan',
     petunjukPertanyaan:
-      'Seberapa besar tujuan Proper tercapai? Semakin besar yang tercapai, semakin efektif Proper tersebut.',
+      'Seberapa besar tujuan Aksi Perubahan tercapai? Semakin besar yang tercapai, semakin efektif Aksi Perubahan tersebut.',
     masukRataM: true,
     keteranganRentang: [
-      { rentang: 'Nilai <= 60', arti: 'Tujuan Proper tidak tercapai, Proper tidak efektif' },
+      { rentang: 'Nilai <= 60', arti: 'Tujuan Aksi Perubahan tidak tercapai, kurang efektif' },
       {
         rentang: 'Nilai 61-79',
-        arti: 'Sebagian kecil tujuan Proper tercapai, Proper kurang efektif',
+        arti: 'Sebagian kecil tujuan Aksi Perubahan tercapai, kurang efektif',
       },
       {
         rentang: 'Nilai 80-89',
-        arti: 'Sebagian besar tujuan Proper tercapai, Proper cukup efektif',
+        arti: 'Sebagian besar tujuan Aksi Perubahan tercapai, cukup efektif',
       },
-      { rentang: 'Nilai 90-100', arti: 'Seluruh tujuan Proper tercapai, Proper efektif' },
+      { rentang: 'Nilai 90-100', arti: 'Seluruh tujuan Aksi Perubahan tercapai, efektif' },
     ],
   },
   {
     no: 4,
     key: 'manfaat',
     bobot: 30,
-    judul: 'Manfaat Proper',
+    judul: 'Manfaat Aksi Perubahan',
     petunjukPertanyaan:
-      'Sejauh mana manfaat Proper dirasakan oleh unit kerja, perangkat daerah (dinas/badan pemerintah daerah), atau masyarakat yang dilayani?',
+      'Sejauh mana manfaat Aksi Perubahan dirasakan oleh unit kerja, perangkat daerah (dinas/badan pemerintah daerah), atau masyarakat yang dilayani?',
     masukRataM: true,
     keteranganRentang: [
       { rentang: 'Nilai <= 60', arti: 'Manfaat hanya dirasakan unit kerja' },
@@ -101,7 +101,7 @@ export const WAWANCARA_KRITERIA: KriteriaWawancaraMeta[] = [
     no: 5,
     key: 'komunikasi',
     bobot: 10,
-    judul: 'Teknik komunikasi saat wawancara',
+    judul: 'Teknik Komunikasi',
     petunjukPertanyaan:
       'Kejelasan, ketepatan, dan kelengkapan informasi yang disampaikan peserta saat wawancara.',
     masukRataM: false,
@@ -117,7 +117,7 @@ export const WAWANCARA_KRITERIA: KriteriaWawancaraMeta[] = [
 export const KRITERIA_LABEL_MAP: Record<string, string> = {
   menengah: 'Target Jangka Menengah (20%)',
   jangkaPanjang: 'Target Jangka Panjang (20%)',
-  seluruhTujuan: 'Seluruh Tujuan Tercapai (20%)',
+  seluruhTujuan: 'Ketercapaian Tujuan (20%)',
   manfaat: 'Manfaat Aksi Perubahan (30%)',
   komunikasi: 'Teknik Komunikasi (10%)',
 };

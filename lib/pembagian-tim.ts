@@ -2,6 +2,8 @@ import { randomInt } from 'node:crypto';
 import { prisma } from './prisma';
 import { encryptVaultPassword, hashPassword } from './password';
 
+export const DEFAULT_EVALUATOR_PASSWORD = 'Evaluator123';
+
 export interface GeneratedEvaluatorSummary {
   userId: string;
   timId: string;

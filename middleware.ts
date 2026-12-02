@@ -12,10 +12,7 @@ const PUBLIC_API_PREFIXES = ['/api/auth/login', '/api/auth/logout', '/api/public
 const ADMIN_ONLY_KEGIATAN_SUBROUTES = [
   '/input-data',
   '/pembagian-tim',
-  '/pantau-wawancara',
   '/perbandingan',
-  '/ekspose',
-  '/hasil-survei',
 ];
 
 export async function middleware(request: NextRequest) {

@@ -20,14 +20,14 @@ const Progress = React.forwardRef<
       ref={ref}
       value={clamped}
       className={cn(
-        'relative h-2 w-full overflow-hidden rounded-full bg-zinc-200',
+        'relative h-2 w-full overflow-hidden rounded-full bg-slate-100',
         className
       )}
       {...props}
     >
       <ProgressPrimitive.Indicator
         className={cn(
-          'h-full w-full flex-1 bg-zinc-950 transition-transform duration-300',
+          'h-full w-full flex-1 bg-[#087443] transition-transform duration-300',
           indicatorClassName
         )}
         style={{ transform: `translateX(-${100 - clamped}%)` }}

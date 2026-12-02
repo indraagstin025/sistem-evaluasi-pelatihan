@@ -32,6 +32,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   fetchJsonWithCache,
   getClientCache,
+  invalidateClientCache,
   invalidateKegiatanCache,
 } from '@/lib/client-cache';
 import { apiFetchJson, formatClientErrorMessage } from '@/lib/client-error';
@@ -317,27 +318,41 @@ export default function PembagianTimPage({
   const handleCreateEvaluatorForTim = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createForTim) return;
+    if (newPassword.trim().length > 0 && newPassword.length < 6) {
+      setBanner({
+        tone: 'error',
+        message:
+          'Kata sandi awal minimal 6 karakter (atau kosongkan untuk memakai default Evaluator123).',
+      });
+      return;
+    }
     try {
       setCreatingEval(true);
       setBanner(null);
-      const json = await apiFetchJson<{ success: boolean; error?: string }>(
-        `/api/kegiatan/${params.id}/tim`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            timId: createForTim.id,
-            newEvaluator: {
-              nama: newNama.trim(),
-              nip: newNip.trim(),
-              email: newEmail.trim() || undefined,
-              password: newPassword,
-            },
-          }),
-          fallbackError:
-            'Gagal membuat dan menautkan akun evaluator. Periksa isian, lalu coba lagi.',
-        }
-      );
+      const json = await apiFetchJson<{
+        success: boolean;
+        createdAccount?: {
+          nama: string;
+          nip: string;
+          sandiAwal: string;
+          usedDefaultPassword: boolean;
+        };
+        error?: string;
+      }>(`/api/kegiatan/${params.id}/tim`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          timId: createForTim.id,
+          newEvaluator: {
+            nama: newNama.trim(),
+            nip: newNip.trim(),
+            email: newEmail.trim() || undefined,
+            password: newPassword,
+          },
+        }),
+        fallbackError:
+          'Gagal membuat dan menautkan akun evaluator. Periksa isian, lalu coba lagi.',
+      });
       if (!json.success) {
         setBanner({
           tone: 'error',
@@ -348,15 +363,20 @@ export default function PembagianTimPage({
         return;
       }
       invalidateKegiatanCache(params.id);
-      invalidateKegiatanCache('/api/users');
+      invalidateClientCache('/api/users');
       setCreateForTim(null);
       setNewNama('');
       setNewNip('');
       setNewEmail('');
       setNewPassword('');
+      const acc = json.createdAccount;
       setBanner({
         tone: 'success',
-        message: 'Akun Evaluator baru dibuat dan langsung ditugaskan ke tim.',
+        message: acc
+          ? `Akun Evaluator ${acc.nama} (${acc.nip}) dibuat dan langsung ditugaskan ke tim. Kata sandi awal: ${acc.sandiAwal}${
+              acc.usedDefaultPassword ? ' (default)' : ''
+            }.`
+          : 'Akun Evaluator baru dibuat dan langsung ditugaskan ke tim.',
       });
       await loadData({ force: true, silent: true });
     } catch (err: unknown) {
@@ -386,22 +406,22 @@ export default function PembagianTimPage({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <MixerHorizontalIcon className="h-4 w-4 text-zinc-950" aria-hidden="true" />
+              <MixerHorizontalIcon className="h-4 w-4 text-[#087443]" aria-hidden="true" />
               <h2 className="text-base font-semibold text-zinc-950">
                 Pembagian Tim &amp; Penugasan Evaluator
               </h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
-              <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1">
+              <span className="rounded-md border border-zinc-200 bg-slate-50 px-2.5 py-1">
                 Peserta: <strong className="text-zinc-950">{totalPeserta}</strong>
               </span>
-              <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1">
+              <span className="rounded-md border border-zinc-200 bg-slate-50 px-2.5 py-1">
                 Tim: <strong className="text-zinc-950">{teams.length}</strong>
               </span>
-              <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1">
+              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[#0E5A43]">
                 Evaluator Siap:{' '}
-                <strong className="text-zinc-950">
+                <strong className="text-[#087443]">
                   {assignedCount}/{teams.length}
                 </strong>
               </span>
@@ -422,7 +442,7 @@ export default function PembagianTimPage({
                 if (teams.length > 0) setPendingGenerateMode('random');
                 else void handleGenerateTeams('random');
               }}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#087443] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
             >
               <ShuffleIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -440,7 +460,7 @@ export default function PembagianTimPage({
                   if (teams.length > 0) setPendingGenerateMode('from_excel');
                   else void handleGenerateTeams('from_excel');
                 }}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-100 disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-zinc-100 disabled:opacity-50"
               >
                 {busyMode === 'from_excel' ? 'Memproses...' : 'Pakai Tim dari Excel'}
               </button>
@@ -453,7 +473,7 @@ export default function PembagianTimPage({
                 if (teams.length > 0) setPendingGenerateMode('auto_10');
                 else void handleGenerateTeams('auto_10');
               }}
-              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 disabled:opacity-50"
             >
               {busyMode === 'auto_10' ? 'Membagi...' : 'Bagi Urut Abjad (10/tim)'}
             </button>
@@ -474,7 +494,7 @@ export default function PembagianTimPage({
                 value={searchPeserta}
                 onChange={(e) => setSearchPeserta(e.target.value)}
                 placeholder="Cari peserta atau NIP..."
-                className="min-h-[38px] w-full rounded-lg border border-zinc-500 bg-white pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="min-h-[38px] w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
             </div>
 
@@ -482,12 +502,12 @@ export default function PembagianTimPage({
               <button
                 type="button"
                 onClick={handleCopyPublicLink}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-50"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-100"
               >
                 {copiedPublicLink ? (
-                  <CheckIcon className="h-3.5 w-3.5 text-zinc-950" aria-hidden="true" />
+                  <CheckIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                 ) : (
-                  <CopyIcon className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
+                  <CopyIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                 )}
                 <span>
                   {copiedPublicLink ? 'Tautan Peserta Disalin' : 'Salin Tautan Unggah Peserta'}
@@ -495,7 +515,7 @@ export default function PembagianTimPage({
               </button>
               <Link
                 href={`/kegiatan/${params.id}/pantau-wawancara`}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#087443] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#065E36]"
               >
                 <span>Lanjut ke 4. Pantau Wawancara</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -515,10 +535,10 @@ export default function PembagianTimPage({
       )}
 
       {generatedAccounts.length > 0 && (
-        <section className="rounded-2xl border border-zinc-900 bg-white p-5 space-y-3">
+        <section className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-zinc-950">
+              <h3 className="text-sm font-semibold text-[#0E5A43]">
                 Akun Evaluator Terpasang ({generatedAccounts.length} tim)
               </h3>
               <p className="mt-0.5 text-xs text-zinc-600">
@@ -529,7 +549,7 @@ export default function PembagianTimPage({
             <button
               type="button"
               onClick={() => setGeneratedAccounts([])}
-              className="rounded-lg border border-zinc-500 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-900 hover:bg-zinc-100"
+              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 transition hover:bg-zinc-100"
             >
               Tutup
             </button>
@@ -539,26 +559,30 @@ export default function PembagianTimPage({
               <caption className="sr-only">
                 Daftar akun evaluator yang terpasang atau dibuat otomatis saat pembagian tim
               </caption>
-              <thead className="bg-zinc-50 text-zinc-700">
+              <thead className="bg-sky-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-semibold">Tim</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Nama Evaluator</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Username / NIP</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Kata Sandi</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Status</th>
+                  <th scope="col" className="px-3 py-2">Tim</th>
+                  <th scope="col" className="px-3 py-2">Nama Evaluator</th>
+                  <th scope="col" className="px-3 py-2">Username / NIP</th>
+                  <th scope="col" className="px-3 py-2">Kata Sandi</th>
+                  <th scope="col" className="px-3 py-2">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
                 {generatedAccounts.map((acc) => (
-                  <tr key={acc.timId}>
-                    <td className="px-3 py-2 font-medium text-zinc-950">{acc.namaTim}</td>
-                    <td className="px-3 py-2 text-zinc-800">{acc.nama}</td>
-                    <td className="px-3 py-2 font-mono text-zinc-950">{acc.username}</td>
-                    <td className="px-3 py-2 font-mono font-semibold text-zinc-950">
+                  <tr key={acc.timId} className="hover:bg-slate-50/70">
+                    <td className="px-3 py-2">
+                      <span className="inline-flex items-center rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#0E5A43]">
+                        {acc.namaTim}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 font-bold text-[#0E5A43]">{acc.nama}</td>
+                    <td className="px-3 py-2 text-zinc-900 tabular-nums">{acc.username}</td>
+                    <td className="px-3 py-2 font-semibold text-zinc-950 tabular-nums">
                       {acc.sandiAwal || 'Sudah ada (cek menu Akun Evaluator)'}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="inline-flex rounded border border-zinc-400 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-800">
+                      <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#0E5A43]">
                         {acc.status === 'created' ? 'Akun baru dibuat' : 'Akun aktif terpasang'}
                       </span>
                     </td>
@@ -615,7 +639,7 @@ export default function PembagianTimPage({
                           {tim.namaTim}
                         </h3>
                         {savedNoticeId === tim.id && (
-                          <span className="inline-flex items-center gap-1 rounded border border-zinc-400 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-900">
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#0E5A43]">
                             <CheckCircledIcon className="h-3 w-3" aria-hidden="true" />
                             Tersimpan
                           </span>
@@ -629,7 +653,7 @@ export default function PembagianTimPage({
                     <button
                       type="button"
                       onClick={() => setCreateForTim(tim)}
-                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-zinc-500 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-950 transition hover:bg-zinc-100"
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#0E5A43] transition hover:bg-emerald-100"
                     >
                       <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Buat Akun Baru</span>
@@ -642,7 +666,7 @@ export default function PembagianTimPage({
                         htmlFor={`evaluator-${tim.id}`}
                         className="mb-1 flex items-center gap-1.5 text-xs font-medium text-zinc-800"
                       >
-                        <PersonIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <PersonIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                         <span>Evaluator (otomatis simpan)</span>
                       </label>
                       <select
@@ -650,7 +674,7 @@ export default function PembagianTimPage({
                         disabled={savingTimId === tim.id}
                         value={evalDrafts[tim.id] || ''}
                         onChange={(e) => void handleQuickAssignEvaluator(tim.id, e.target.value)}
-                        className="min-h-[40px] w-full rounded-lg border border-zinc-500 bg-white px-3 text-xs text-zinc-950 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 disabled:opacity-50"
+                        className="min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs text-zinc-950 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443] disabled:opacity-50"
                       >
                         <option value="">-- Belum ditugaskan --</option>
                         {evaluators.map((ev) => (
@@ -666,7 +690,7 @@ export default function PembagianTimPage({
                         htmlFor={`meeting-${tim.id}`}
                         className="mb-1 flex items-center gap-1.5 text-xs font-medium text-zinc-800"
                       >
-                        <Link2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Link2Icon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                         <span>Tautan Meeting Daring</span>
                       </label>
                       <div className="flex gap-1.5">
@@ -678,14 +702,14 @@ export default function PembagianTimPage({
                             setLinkDrafts((prev) => ({ ...prev, [tim.id]: e.target.value }))
                           }
                           placeholder="https://zoom.us/j/... (opsional)"
-                          className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-zinc-500 bg-white px-3 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                          className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                         />
                         {currentMeetingChanged && (
                           <button
                             type="button"
                             disabled={savingTimId === tim.id}
                             onClick={() => void handleSaveMeetingLink(tim.id)}
-                            className="min-h-[40px] shrink-0 rounded-lg bg-zinc-950 px-3 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                            className="min-h-[40px] shrink-0 rounded-lg bg-[#087443] px-3 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
                           >
                             {savingTimId === tim.id ? '...' : 'Simpan'}
                           </button>
@@ -694,7 +718,7 @@ export default function PembagianTimPage({
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                  <div className="rounded-xl border border-zinc-200 bg-slate-50 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[11px] font-semibold text-zinc-700">
                         Daftar Peserta Tim ({anggota.length})
@@ -705,7 +729,7 @@ export default function PembagianTimPage({
                           setCollapsedTeams((prev) => ({ ...prev, [tim.id]: !prev[tim.id] }))
                         }
                         aria-expanded={!isCollapsed}
-                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-200/70 hover:text-zinc-950"
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-emerald-50 hover:text-[#087443]"
                       >
                         <span>{isCollapsed ? 'Tampilkan' : 'Lipat'}</span>
                         {isCollapsed ? (
@@ -726,13 +750,21 @@ export default function PembagianTimPage({
                           anggota.map((p, idx) => (
                             <li
                               key={p.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5"
                             >
                               <div className="min-w-0 flex-1">
-                                <p className="truncate font-medium text-zinc-900">
+                                <p className="truncate font-semibold text-[#0E5A43]">
                                   {idx + 1}. {p.nama}
                                 </p>
-                                <p className="font-mono text-[10px] text-zinc-600">
+                                <p
+                                  className={`text-[10.5px] font-semibold ${
+                                    p.inovasiProper && p.wawancaraSelesaiAt
+                                      ? 'text-[#0E5A43]'
+                                      : !p.inovasiProper
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-600'
+                                  }`}
+                                >
                                   {p.inovasiProper && p.wawancaraSelesaiAt
                                     ? 'Selesai'
                                     : !p.inovasiProper
@@ -747,7 +779,7 @@ export default function PembagianTimPage({
                                   disabled={movingPesertaId === p.id}
                                   value={tim.id}
                                   onChange={(e) => void handleMovePeserta(p.id, e.target.value)}
-                                  className="min-h-[30px] rounded border border-zinc-400 bg-zinc-50 px-2 text-[11px] font-medium text-zinc-800 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-950"
+                                  className="min-h-[30px] rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-800 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#087443]"
                                 >
                                   {teams.map((optTim) => (
                                     <option key={optTim.id} value={optTim.id}>
@@ -839,7 +871,7 @@ export default function PembagianTimPage({
                   value={newNama}
                   onChange={(e) => setNewNama(e.target.value)}
                   placeholder="Contoh: Budi Santoso, S.Sos"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
@@ -859,7 +891,7 @@ export default function PembagianTimPage({
                   value={newNip}
                   onChange={(e) => setNewNip(e.target.value)}
                   placeholder="198501012010011001"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
@@ -879,29 +911,40 @@ export default function PembagianTimPage({
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="Contoh: evaluator@bpsdm.jabarprov.go.id"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="tim-ev-pass"
-                  className="mb-1.5 block text-xs font-semibold text-zinc-900"
-                >
-                  Kata Sandi Awal (minimal 6 karakter) <span className="text-zinc-600">*</span>
-                </label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="tim-ev-pass"
+                    className="block text-xs font-semibold text-zinc-900"
+                  >
+                    Kata Sandi Awal (Opsional · Bebas)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setNewPassword('Evaluator123')}
+                    className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#0E5A43] transition hover:bg-emerald-100"
+                  >
+                    Isi Default (Evaluator123)
+                  </button>
+                </div>
                 <input
                   id="tim-ev-pass"
                   name="new-password"
                   type="text"
                   autoComplete="new-password"
-                  required
-                  minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Kata sandi sementara evaluator"
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-500 bg-white px-3.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  placeholder="Kosongkan untuk default: Evaluator123"
+                  className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
+                <p className="mt-1 text-[11px] text-zinc-600">
+                  Bebas isi kata sandi sendiri (min. 6 karakter) atau kosongkan untuk otomatis
+                  memakai <span className="font-mono font-semibold text-zinc-900">Evaluator123</span>.
+                </p>
               </div>
             </DialogBody>
 
@@ -909,14 +952,14 @@ export default function PembagianTimPage({
               <button
                 type="button"
                 onClick={() => setCreateForTim(null)}
-                className="min-h-[40px] rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-900 hover:bg-zinc-100"
+                className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={creatingEval}
-                className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-[40px] rounded-lg bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 {creatingEval ? 'Menyimpan...' : 'Buat & Tugaskan'}
               </button>

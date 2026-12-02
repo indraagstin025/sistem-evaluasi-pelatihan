@@ -7,6 +7,7 @@ import {
   bagiTimAcakOtomatis,
   bagiTimDariExcelAtauAuto,
   bagiTimOtomatis10,
+  DEFAULT_EVALUATOR_PASSWORD,
 } from '@/lib/pembagian-tim';
 
 export const dynamic = 'force-dynamic';
@@ -173,6 +174,9 @@ export async function PATCH(
 
     const tim = await prisma.timEvaluator.findFirst({
       where: { id: timId, kegiatanId: params.id },
+      include: {
+        evaluator: { select: { id: true, nama: true } },
+      },
     });
     if (!tim) {
       return NextResponse.json({ success: false, error: 'Tim tidak ditemukan.' }, { status: 404 });
@@ -180,18 +184,38 @@ export async function PATCH(
 
     let evaluatorId: string | null | undefined =
       body?.evaluatorId !== undefined ? (body.evaluatorId || null) : undefined;
+    let assignedEvaluatorNama: string | null = null;
+    let createdAccount: {
+      nama: string;
+      nip: string;
+      sandiAwal: string;
+      usedDefaultPassword: boolean;
+    } | null = null;
 
     if (body?.newEvaluator) {
       const nama = String(body.newEvaluator.nama || '').trim();
       const nip = String(body.newEvaluator.nip || '').trim();
       const emailRaw = String(body.newEvaluator.email || '').trim().toLowerCase();
-      const password = String(body.newEvaluator.password || '');
+      const rawPassword = String(body.newEvaluator.password ?? '');
+      const usedDefaultPassword = rawPassword.trim().length === 0;
+      const password = usedDefaultPassword ? DEFAULT_EVALUATOR_PASSWORD : rawPassword;
 
-      if (!nama || !nip || password.length < 6) {
+      if (!nama || !nip) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Akun Evaluator baru memerlukan Nama, NIP/username, dan sandi awal minimal 6 karakter.',
+            error: 'Akun Evaluator baru memerlukan Nama dan NIP/username.',
+          },
+          { status: 400 }
+        );
+      }
+
+      if (!usedDefaultPassword && password.length < 6) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Kata sandi awal minimal 6 karakter (atau kosongkan untuk memakai sandi default Evaluator123).',
           },
           { status: 400 }
         );
@@ -207,6 +231,16 @@ export async function PATCH(
         );
       }
 
+      if (emailRaw) {
+        const dupEmail = await prisma.user.findUnique({ where: { email: emailRaw } });
+        if (dupEmail) {
+          return NextResponse.json(
+            { success: false, error: `Email ${emailRaw} sudah digunakan akun lain.` },
+            { status: 400 }
+          );
+        }
+      }
+
       const createdUser = await prisma.user.create({
         data: {
           nama,
@@ -220,12 +254,50 @@ export async function PATCH(
         },
       });
       evaluatorId = createdUser.id;
+      assignedEvaluatorNama = createdUser.nama;
+      createdAccount = {
+        nama: createdUser.nama,
+        nip: createdUser.nip || nip,
+        sandiAwal: password,
+        usedDefaultPassword,
+      };
+    } else if (typeof evaluatorId === 'string' && evaluatorId) {
+      const nextEval = await prisma.user.findFirst({
+        where: { id: evaluatorId, role: 'EVALUATOR', aktif: true },
+        select: { id: true, nama: true },
+      });
+      if (!nextEval) {
+        return NextResponse.json(
+          { success: false, error: 'Akun Evaluator yang dipilih tidak ditemukan atau nonaktif.' },
+          { status: 400 }
+        );
+      }
+      assignedEvaluatorNama = nextEval.nama;
     }
+
+    // Sinkronkan namaTim otomatis saat Evaluator diganti, apabila namaTim sebelumnya bukan format generik "Tim N"
+    // (mis. sebelumnya terkunci pada nama evaluator Excel seperti "Pak Angga", "Pak Tugiman", "Pak Asep Riyanto").
+    const explicitNamaTim =
+      body?.namaTim !== undefined ? String(body.namaTim || '').trim() : undefined;
+    const isGenericNumberedTim = /^tim\s+\d+$/i.test(tim.namaTim.trim());
+    const shouldAutoSyncNamaTim =
+      explicitNamaTim === undefined &&
+      Boolean(assignedEvaluatorNama) &&
+      (!isGenericNumberedTim ||
+        (tim.evaluator?.nama &&
+          tim.namaTim.trim().toLowerCase() === tim.evaluator.nama.trim().toLowerCase()));
+
+    const nextNamaTim =
+      explicitNamaTim !== undefined && explicitNamaTim.length > 0
+        ? explicitNamaTim
+        : shouldAutoSyncNamaTim && assignedEvaluatorNama
+          ? assignedEvaluatorNama
+          : undefined;
 
     const updated = await prisma.timEvaluator.update({
       where: { id: timId },
       data: {
-        ...(body?.namaTim !== undefined ? { namaTim: String(body.namaTim).trim() } : {}),
+        ...(nextNamaTim !== undefined ? { namaTim: nextNamaTim } : {}),
         ...(evaluatorId !== undefined ? { evaluatorId } : {}),
         ...(body?.linkMeeting !== undefined
           ? { linkMeeting: String(body.linkMeeting || '').trim() || null }
@@ -236,7 +308,11 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json({ success: true, data: updated });
+    return NextResponse.json({
+      success: true,
+      data: updated,
+      ...(createdAccount ? { createdAccount } : {}),
+    });
   } catch (error: unknown) {
     return handleApiError(
       error,

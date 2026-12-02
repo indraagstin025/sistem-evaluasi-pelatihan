@@ -6,10 +6,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { invalidateClientCache } from '@/lib/client-cache';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  ArrowLeftIcon,
   BarChartIcon,
   CalendarIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
+  CheckCircledIcon,
   ClipboardIcon,
   Cross2Icon,
   DashboardIcon,
@@ -33,11 +33,12 @@ interface NavbarProps {
   children?: React.ReactNode;
 }
 
-interface SubNavItem {
+interface SidebarNavItem {
   label: string;
   href: string;
   icon: typeof DashboardIcon;
   exact?: boolean;
+  externalTab?: boolean;
 }
 
 const STEP_ICON_MAP: Record<string, typeof DashboardIcon> = {
@@ -49,12 +50,13 @@ const STEP_ICON_MAP: Record<string, typeof DashboardIcon> = {
   '/hasil-survei': BarChartIcon,
   '/perbandingan': MixIcon,
   '/ekspose': FileTextIcon,
+  '/rekapitulasi-keberlanjutan': CheckCircledIcon,
 };
 
 function getKegiatanSubItems(
   kegiatanId: string,
   role: SessionUser['role']
-): SubNavItem[] {
+): SidebarNavItem[] {
   return getKegiatanWorkflowSteps(kegiatanId, role).map((step) => ({
     label: step.shortLabel,
     href: step.href,
@@ -63,110 +65,222 @@ function getKegiatanSubItems(
   }));
 }
 
-function BrandLogoSvg() {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-8 w-8 shrink-0"
-      aria-hidden="true"
-    >
-      <rect width="32" height="32" rx="7" fill="#09090B" />
-      <rect x="8.5" y="16" width="3.5" height="8" rx="0.75" fill="#A1A1AA" />
-      <rect x="14.25" y="11" width="3.5" height="13" rx="0.75" fill="#E4E4E7" />
-      <rect x="20" y="7" width="3.5" height="17" rx="0.75" fill="#FFFFFF" />
-    </svg>
-  );
+function getUserInitials(nama: string): string {
+  const parts = nama
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'US';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
-function BrandMark({
-  nonInteractive = false,
-}: {
-  nonInteractive?: boolean;
-}) {
-  const inner = (
-    <>
-      <BrandLogoSvg />
-      <div className="min-w-0 leading-tight">
-        <span
-          className="block truncate text-sm font-semibold tracking-tight text-zinc-950"
-          title="Badan Pengembangan Sumber Daya Manusia (BPSDM) Provinsi Jawa Barat"
-        >
-          BPSDM Jabar
+function resolveBreadcrumbLabel(
+  pathname: string,
+  role: SessionUser['role'],
+  activeKegiatanId: string | null
+): string {
+  if (pathname === '/pengguna') return 'Kelola evaluator';
+  if (pathname === '/kegiatan') return 'Daftar kegiatan';
+  if (activeKegiatanId) {
+    if (pathname.match(/^\/kegiatan\/[^/]+\/wawancara\/[^/]+/)) {
+      return 'Form wawancara';
+    }
+    const steps = getKegiatanWorkflowSteps(activeKegiatanId, role);
+    const matched = steps.find((s) =>
+      s.exact
+        ? pathname === s.href
+        : pathname === s.href || pathname.startsWith(`${s.href}/`)
+    );
+    if (matched) return matched.shortLabel;
+  }
+  return 'Daftar kegiatan';
+}
+
+function LightHeaderBrand({ nonInteractive = false }: { nonInteractive?: boolean }) {
+  const content = (
+    <div className="flex min-w-0 items-center gap-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/bpsdm-logo.png"
+        alt="Logo Pemprov Jawa Barat, Corporate University Jawa Barat, dan BPSDM Provinsi Jawa Barat"
+        width={1434}
+        height={387}
+        fetchPriority="high"
+        className="h-9 w-auto shrink-0 object-contain"
+      />
+      <div className="hidden min-w-0 border-l border-zinc-200 pl-3 leading-tight sm:block">
+        <span className="block truncate text-sm font-bold tracking-wide text-zinc-950">
+          EKSPOSE
         </span>
-        <span className="block truncate text-[11px] font-normal text-zinc-600">
-          Evaluasi Pasca Pelatihan
+        <span className="block truncate text-[11px] font-medium text-zinc-600">
+          Evaluasi Pasca Pelatihan · BPSDM Jabar
         </span>
       </div>
-    </>
+    </div>
   );
 
   if (nonInteractive) {
-    return (
-      <div className="flex shrink-0 items-center gap-2.5 py-1 text-left">
-        {inner}
-      </div>
-    );
+    return <div className="py-1">{content}</div>;
   }
 
   return (
     <Link
       href="/"
-      className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg py-1 text-left transition hover:opacity-85"
+      className="inline-flex min-w-0 items-center rounded-lg py-1 transition hover:opacity-85"
     >
-      {inner}
+      {content}
     </Link>
   );
 }
 
-function KegiatanDropdownList({
-  items,
-  pathname,
-  onNavigate,
-  id,
-}: {
-  items: SubNavItem[];
-  pathname: string;
-  onNavigate?: () => void;
-  id: string;
-}) {
+function SidebarBrandBlock({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div
-      id={id}
-      aria-label="Submenu menu kegiatan"
-      className="ml-3.5 mt-1 space-y-0.5 border-l border-zinc-200 pl-2.5"
-    >
-      {items.map((sub) => {
-        const SubIcon = sub.icon;
-        const subActive = sub.exact
-          ? pathname === sub.href
-          : pathname === sub.href || pathname.startsWith(`${sub.href}/`);
+    <div className="shrink-0 px-5 pb-3 pt-4">
+      <Link
+        href="/kegiatan"
+        onClick={onNavigate}
+        className="block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/bpsdm-logo.png"
+          alt="Logo Pemerintah Provinsi Jawa Barat, Corporate University Jawa Barat, dan BPSDM Provinsi Jawa Barat"
+          width={1434}
+          height={387}
+          fetchPriority="high"
+          className="h-auto max-h-[44px] w-auto max-w-full object-contain"
+        />
+        <div className="mt-2.5">
+          <p className="text-[19px] font-extrabold uppercase leading-none tracking-[0.16em] text-white">
+            EKSPOSE
+          </p>
+          <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.11em] text-[#D1FAE5]">
+            EVALUASI PASCA PELATIHAN
+          </p>
+        </div>
+      </Link>
+    </div>
+  );
+}
 
-        return (
-          <Link
-            key={sub.href}
-            href={sub.href}
-            onClick={onNavigate}
-            aria-current={subActive ? 'page' : undefined}
-            className={cn(
-              'flex min-h-[36px] items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors',
-              subActive
-                ? 'bg-zinc-950 font-semibold text-white'
-                : 'font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950'
-            )}
-          >
-            <SubIcon
-              className={cn(
-                'h-3.5 w-3.5 shrink-0',
-                subActive ? 'text-white' : 'text-zinc-600'
-              )}
-              aria-hidden="true"
-            />
-            <span className="truncate">{sub.label}</span>
-          </Link>
-        );
+function SidebarNavSection({
+  userRole,
+  pathname,
+  activeKegiatanId,
+  kegiatanSubItems,
+  onNavigate,
+}: {
+  userRole: SessionUser['role'];
+  pathname: string;
+  activeKegiatanId: string | null;
+  kegiatanSubItems: SidebarNavItem[];
+  onNavigate?: () => void;
+}) {
+  const isAdmin = userRole === 'SUPER_ADMIN';
+
+  const isDaftarKegiatanActive =
+    pathname === '/kegiatan' && activeKegiatanId === null;
+
+  const secondaryItems: SidebarNavItem[] = isAdmin
+    ? [
+        { label: 'Kelola evaluator', href: '/pengguna', icon: PersonIcon },
+        {
+          label: 'Unggah inovasi (peserta)',
+          href: '/unggah-inovasi',
+          icon: ExternalLinkIcon,
+          externalTab: true,
+        },
+      ]
+    : [
+        {
+          label: 'Unggah inovasi (peserta)',
+          href: '/unggah-inovasi',
+          icon: ExternalLinkIcon,
+          externalTab: true,
+        },
+      ];
+
+  const renderSidebarLink = (item: SidebarNavItem, active: boolean) => {
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        target={item.externalTab ? '_blank' : undefined}
+        rel={item.externalTab ? 'noopener noreferrer' : undefined}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] leading-snug focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:min-h-[34px] lg:py-1.5 lg:text-[12.5px]',
+          active
+            ? 'bg-white font-semibold text-[#0E5A43] shadow-sm'
+            : 'font-medium text-white transition-[background-color] duration-150 hover:bg-white/10'
+        )}
+      >
+        <Icon
+          className={cn(
+            'h-4 w-4 shrink-0',
+            active ? 'text-[#0E5A43]' : 'text-[#D1FAE5]'
+          )}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1">{item.label}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <nav
+      aria-label="Navigasi ruang kerja"
+      className="sidebar-scroll flex-1 space-y-1 overflow-y-auto overscroll-contain px-3.5 py-2.5"
+    >
+      <p className="px-3 pb-1.5 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D1FAE5]">
+        RUANG KERJA
+      </p>
+
+      {renderSidebarLink(
+        {
+          label: 'Daftar kegiatan',
+          href: '/kegiatan',
+          icon: CalendarIcon,
+          exact: true,
+        },
+        isDaftarKegiatanActive
+      )}
+
+      {activeKegiatanId !== null &&
+        kegiatanSubItems.map((sub) => {
+          const isFormWawancaraNested =
+            sub.href === `/kegiatan/${activeKegiatanId}/pantau-wawancara` &&
+            pathname.startsWith(`/kegiatan/${activeKegiatanId}/wawancara`);
+          const subActive =
+            isFormWawancaraNested ||
+            (sub.exact
+              ? pathname === sub.href
+              : pathname === sub.href || pathname.startsWith(`${sub.href}/`));
+          return renderSidebarLink(sub, subActive);
+        })}
+
+      {secondaryItems.map((item) => {
+        const active =
+          !item.externalTab &&
+          (pathname === item.href || pathname.startsWith(`${item.href}/`));
+        return renderSidebarLink(item, active);
       })}
+    </nav>
+  );
+}
+
+function SidebarMottoFooter() {
+  return (
+    <div className="shrink-0 border-t border-white/15 px-5 py-3">
+      <p className="text-[12.5px] font-bold text-white">
+        Dari wawancara menjadi hasil.
+      </p>
+      <p className="mt-1 text-[11.5px] leading-relaxed text-[#ECFDF5]">
+        Setiap kegiatan memiliki peserta, tim penilai, dan laporan sendiri.
+      </p>
     </div>
   );
 }
@@ -180,17 +294,24 @@ export default function Navbar({ user, children }: NavbarProps) {
 
   const kegiatanDetailMatch = pathname.match(/^\/kegiatan\/([^/]+)/);
   const activeKegiatanId = kegiatanDetailMatch?.[1] ?? null;
-  const [kegiatanSubOpen, setKegiatanSubOpen] = useState(true);
-
-  useEffect(() => {
-    if (activeKegiatanId) {
-      setKegiatanSubOpen(true);
-    }
-  }, [activeKegiatanId]);
 
   const isPublicUpload =
     pathname.startsWith('/unggah-inovasi') || pathname.startsWith('/pasca-pelatihan');
-  const isAuthScreen = pathname === '/login' || pathname === '/ganti-sandi';
+  const isLoginScreen = pathname === '/login';
+  const isAuthScreen = isLoginScreen || pathname === '/ganti-sandi';
+
+  useEffect(() => {
+    if (!user || isAuthScreen) {
+      setLogoutConfirmOpen(false);
+      setMobileOpen(false);
+      setLoggingOut(false);
+    }
+  }, [user, isAuthScreen]);
+
+  useEffect(() => {
+    setLogoutConfirmOpen(false);
+    setMobileOpen(false);
+  }, [user?.id]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -198,25 +319,35 @@ export default function Navbar({ user, children }: NavbarProps) {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
       invalidateClientCache();
+      // Reset modal & drawer sebelum redirect agar state dialog tidak terbawa ke sesi login berikutnya
+      setLogoutConfirmOpen(false);
       setMobileOpen(false);
       setLoggingOut(false);
-      router.push('/login');
+      router.replace('/login');
       router.refresh();
     }
   };
 
+  if (isLoginScreen) {
+    return (
+      <main id="main-content" className="min-h-screen bg-white print:max-w-none print:p-0">
+        {children}
+      </main>
+    );
+  }
+
   if (isAuthScreen) {
     return (
-      <div className="min-h-screen">
-        <header className="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
+      <div className="min-h-screen bg-white">
+        <header className="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white">
           <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-4 sm:px-6 lg:px-8">
-            <BrandMark />
+            <LightHeaderBrand />
             {!user && (
               <Link
                 href="/unggah-inovasi"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-500 bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-50"
               >
-                Tautan Publik
+                Unggah Inovasi Peserta
                 <ExternalLinkIcon className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
               </Link>
             )}
@@ -224,7 +355,7 @@ export default function Navbar({ user, children }: NavbarProps) {
         </header>
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
+          className="mx-auto w-full max-w-[1320px] bg-white px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
         >
           {children}
         </main>
@@ -234,15 +365,24 @@ export default function Navbar({ user, children }: NavbarProps) {
 
   if (isPublicUpload || !user) {
     return (
-      <div className="min-h-screen">
-        <header className="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
+      <div className="min-h-screen bg-white">
+        <header className="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white">
           <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-4 sm:px-6 lg:px-8">
-            <BrandMark nonInteractive={isPublicUpload} />
+            <LightHeaderBrand nonInteractive={isPublicUpload} />
+            {isPublicUpload && user && (
+              <Link
+                href="/kegiatan"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-50"
+              >
+                <ArrowLeftIcon className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
+                Kembali ke Aplikasi
+              </Link>
+            )}
           </div>
         </header>
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
+          className="mx-auto w-full max-w-[1320px] bg-white px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
         >
           {children}
         </main>
@@ -250,298 +390,166 @@ export default function Navbar({ user, children }: NavbarProps) {
     );
   }
 
-  const navItems: Array<{
-    name: string;
-    href: string;
-    icon: typeof CalendarIcon;
-    externalTab?: boolean;
-  }> =
-    user.role === 'SUPER_ADMIN'
-      ? [
-          { name: 'Kegiatan', href: '/kegiatan', icon: CalendarIcon },
-          { name: 'Kelola Evaluator', href: '/pengguna', icon: PersonIcon },
-          {
-            name: 'Tautan Publik',
-            href: '/unggah-inovasi',
-            icon: ExternalLinkIcon,
-            externalTab: true,
-          },
-        ]
-      : [{ name: 'Kegiatan Saya', href: '/kegiatan', icon: CalendarIcon }];
-
   const kegiatanSubItems = activeKegiatanId
     ? getKegiatanSubItems(activeKegiatanId, user.role)
     : [];
-
-  const isNavActive = (href: string, externalTab?: boolean) => {
-    if (externalTab) return false;
-    if (href === '/kegiatan') {
-      return pathname === '/kegiatan' || pathname.startsWith('/kegiatan/');
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const breadcrumbCurrent = resolveBreadcrumbLabel(
+    pathname,
+    user.role,
+    activeKegiatanId
+  );
+  const initials = getUserInitials(user.nama);
+  const roleSubtitle =
+    user.role === 'SUPER_ADMIN'
+      ? 'Admin kegiatan'
+      : `Evaluator · ${user.nip || '-'}`;
 
   return (
-    <div className="min-h-screen lg:pl-60 xl:pl-64 print:pl-0">
-      {/* Sidebar Utama Desktop (Selalu Terbuka Permanen) */}
+    <div className="min-h-screen bg-white lg:pl-[256px] print:pl-0">
+      {/* Sidebar Utama Desktop (Hijau BPSDM, Selalu Terbuka Permanen) */}
       <aside
         aria-label="Sidebar navigasi utama"
         data-smooth-isolate="true"
-        className="no-print fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-zinc-200 bg-white lg:flex xl:w-64"
+        className="no-print fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col bg-[#126E55] text-white lg:flex"
       >
-        <div className="flex h-16 shrink-0 items-center border-b border-zinc-200 px-4">
-          <BrandMark />
-        </div>
+        <SidebarBrandBlock />
+        <SidebarNavSection
+          userRole={user.role}
+          pathname={pathname}
+          activeKegiatanId={activeKegiatanId}
+          kegiatanSubItems={kegiatanSubItems}
+        />
+        <SidebarMottoFooter />
+      </aside>
 
-        <nav aria-label="Menu utama" className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
-          <p className="px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-500">
-            Menu Utama
-          </p>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isNavActive(item.href, item.externalTab);
-            const hasKegiatanDropdown =
-              item.href === '/kegiatan' && activeKegiatanId !== null && kegiatanSubItems.length > 0;
-
-            if (hasKegiatanDropdown) {
-              return (
-                <div key={item.href}>
-                  <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50/80 p-1">
-                    <Link
-                      href={item.href}
-                      className="flex min-h-[34px] min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-100"
-                    >
-                      <Icon className="h-4 w-4 shrink-0 text-zinc-900" aria-hidden="true" />
-                      <span className="truncate">{item.name}</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setKegiatanSubOpen((prev) => !prev)}
-                      aria-expanded={kegiatanSubOpen}
-                      aria-controls="sidebar-kegiatan-dropdown"
-                      aria-label={
-                        kegiatanSubOpen
-                          ? 'Tutup submenu menu kegiatan'
-                          : 'Buka submenu menu kegiatan'
-                      }
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-700 transition hover:bg-zinc-200/70 hover:text-zinc-950"
-                    >
-                      {kegiatanSubOpen ? (
-                        <ChevronUpIcon className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
+      {/* Kolom Konten Utama: Bilah Utilitas Atas + Konten */}
+      <div className="flex min-h-screen min-w-0 flex-col bg-white">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+              <DialogPrimitive.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label="Buka menu navigasi"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900 transition hover:bg-zinc-50 lg:hidden"
+                >
+                  <HamburgerMenuIcon className="h-4 w-4" aria-hidden="true" />
+                  <span>Menu</span>
+                </button>
+              </DialogPrimitive.Trigger>
+              <DialogPrimitive.Portal>
+                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-zinc-950/45" />
+                <DialogPrimitive.Content
+                  aria-describedby={undefined}
+                  className="fixed inset-y-0 left-0 z-50 flex w-[285px] max-w-[85vw] flex-col bg-[#126E55] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <div className="flex items-start justify-between gap-2 px-5 pt-4">
+                    <DialogPrimitive.Title className="sr-only">
+                      Menu Navigasi Utama
+                    </DialogPrimitive.Title>
+                    <div className="min-w-0 flex-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/bpsdm-logo.png"
+                        alt="Logo Pemprov Jawa Barat, Corporate University Jawa Barat, dan BPSDM Provinsi Jawa Barat"
+                        width={1434}
+                        height={387}
+                        className="h-auto w-full max-w-[190px] object-contain"
+                      />
+                    </div>
+                    <DialogPrimitive.Close asChild>
+                      <button
+                        type="button"
+                        aria-label="Tutup menu navigasi"
+                        className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                      >
+                        <Cross2Icon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </DialogPrimitive.Close>
                   </div>
 
-                  {kegiatanSubOpen && (
-                    <KegiatanDropdownList
-                      id="sidebar-kegiatan-dropdown"
-                      items={kegiatanSubItems}
-                      pathname={pathname}
-                    />
-                  )}
-                </div>
-              );
-            }
+                  <div className="px-5 pb-3 pt-2.5">
+                    <p className="text-lg font-extrabold uppercase leading-none tracking-[0.16em] text-white">
+                      EKSPOSE
+                    </p>
+                    <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.11em] text-[#D1FAE5]">
+                      EVALUASI PASCA PELATIHAN
+                    </p>
+                  </div>
 
-            return (
+                  <SidebarNavSection
+                    userRole={user.role}
+                    pathname={pathname}
+                    activeKegiatanId={activeKegiatanId}
+                    kegiatanSubItems={kegiatanSubItems}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
+
+                  <SidebarMottoFooter />
+
+                  <div className="border-t border-white/15 p-4">
+                    <button
+                      type="button"
+                      onClick={() => setLogoutConfirmOpen(true)}
+                      disabled={loggingOut}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    >
+                      <ExitIcon className="h-4 w-4" aria-hidden="true" />
+                      <span>{loggingOut ? 'Keluar...' : 'Keluar Akun'}</span>
+                    </button>
+                  </div>
+                </DialogPrimitive.Content>
+              </DialogPrimitive.Portal>
+            </DialogPrimitive.Root>
+
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
               <Link
-                key={item.href}
-                href={item.href}
-                target={item.externalTab ? '_blank' : undefined}
-                rel={item.externalTab ? 'noopener noreferrer' : undefined}
-                className={cn(
-                  'flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors',
-                  active
-                    ? 'bg-zinc-950 font-semibold text-white'
-                    : 'font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950'
-                )}
+                href="/kegiatan"
+                className="font-medium text-zinc-500 transition hover:text-zinc-900"
               >
-                <Icon
-                  className={cn(
-                    'h-4 w-4 shrink-0',
-                    active ? 'text-white' : 'text-zinc-600'
-                  )}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{item.name}</span>
+                Ekspose
               </Link>
-            );
-          })}
-        </nav>
+              <span className="text-zinc-400" aria-hidden="true">
+                /
+              </span>
+              <span className="truncate font-semibold text-zinc-950">
+                {breadcrumbCurrent}
+              </span>
+            </nav>
+          </div>
 
-        <div className="shrink-0 border-t border-zinc-200 p-3">
-          <div className="space-y-2.5">
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
-              <p className="truncate text-xs font-semibold text-zinc-950">
-                {user.nama}
-              </p>
-              <p className="truncate text-[11px] font-normal text-zinc-600">
-                {user.role === 'SUPER_ADMIN'
-                  ? 'Super Admin'
-                  : `Evaluator · ${user.nip || '-'}`}
-              </p>
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-100 text-xs font-semibold text-zinc-800"
+              >
+                {initials}
+              </span>
+              <div className="hidden text-left leading-tight sm:block">
+                <p className="max-w-[160px] truncate text-xs font-semibold text-zinc-950">
+                  {user.nama}
+                </p>
+                <p className="max-w-[160px] truncate text-[11px] font-normal text-zinc-600">
+                  {roleSubtitle}
+                </p>
+              </div>
             </div>
+
             <button
               type="button"
               onClick={() => setLogoutConfirmOpen(true)}
               disabled={loggingOut}
-              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-500 bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-zinc-100 disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50 disabled:opacity-50"
             >
-              <ExitIcon className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
-              <span>{loggingOut ? 'Keluar...' : 'Keluar'}</span>
+              {loggingOut ? 'Keluar...' : 'Keluar'}
             </button>
           </div>
-        </div>
-      </aside>
-
-      {/* Kolom Konten: Topbar Mobile + Konten Utama */}
-      <div className="flex min-h-screen min-w-0 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur lg:hidden">
-          <BrandMark />
-
-          <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-            <DialogPrimitive.Trigger asChild>
-              <button
-                type="button"
-                aria-label="Buka menu navigasi"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-zinc-500 bg-white px-3 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-100"
-              >
-                <HamburgerMenuIcon className="h-4 w-4" aria-hidden="true" />
-                <span>Menu</span>
-              </button>
-            </DialogPrimitive.Trigger>
-            <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-[1px]" />
-              <DialogPrimitive.Content
-                aria-describedby={undefined}
-                className="fixed inset-y-0 left-0 z-50 flex w-[285px] max-w-[85vw] flex-col border-r border-zinc-200 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-950"
-              >
-                <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
-                  <div className="min-w-0 pr-2">
-                    <DialogPrimitive.Title className="truncate text-sm font-semibold text-zinc-950">
-                      {user.nama}
-                    </DialogPrimitive.Title>
-                    <p className="truncate text-[11px] font-normal text-zinc-600">
-                      {user.role === 'SUPER_ADMIN'
-                        ? 'Super Admin'
-                        : `Evaluator · ${user.nip || '-'}`}
-                    </p>
-                  </div>
-                  <DialogPrimitive.Close asChild>
-                    <button
-                      type="button"
-                      aria-label="Tutup menu navigasi"
-                      className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-zinc-700 transition hover:bg-zinc-100"
-                    >
-                      <Cross2Icon className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </DialogPrimitive.Close>
-                </div>
-
-                <nav
-                  aria-label="Menu navigasi mobile"
-                  className="flex-1 space-y-1 overflow-y-auto p-4"
-                >
-                  {navItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = isNavActive(item.href, item.externalTab);
-                    const hasKegiatanDropdown =
-                      item.href === '/kegiatan' &&
-                      activeKegiatanId !== null &&
-                      kegiatanSubItems.length > 0;
-
-                    if (hasKegiatanDropdown) {
-                      return (
-                        <div key={item.href}>
-                          <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
-                            <Link
-                              href={item.href}
-                              onClick={() => setMobileOpen(false)}
-                              className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-100"
-                            >
-                              <Icon className="h-4 w-4 shrink-0 text-zinc-900" aria-hidden="true" />
-                              <span className="truncate">{item.name}</span>
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => setKegiatanSubOpen((prev) => !prev)}
-                              aria-expanded={kegiatanSubOpen}
-                              aria-controls="mobile-kegiatan-dropdown"
-                              aria-label={
-                                kegiatanSubOpen
-                                  ? 'Tutup submenu menu kegiatan'
-                                  : 'Buka submenu menu kegiatan'
-                              }
-                              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-700 transition hover:bg-zinc-200/70"
-                            >
-                              {kegiatanSubOpen ? (
-                                <ChevronUpIcon className="h-4 w-4" aria-hidden="true" />
-                              ) : (
-                                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
-                              )}
-                            </button>
-                          </div>
-
-                          {kegiatanSubOpen && (
-                            <KegiatanDropdownList
-                              id="mobile-kegiatan-dropdown"
-                              items={kegiatanSubItems}
-                              pathname={pathname}
-                              onNavigate={() => setMobileOpen(false)}
-                            />
-                          )}
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        target={item.externalTab ? '_blank' : undefined}
-                        rel={item.externalTab ? 'noopener noreferrer' : undefined}
-                        onClick={() => setMobileOpen(false)}
-                        className={cn(
-                          'flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors',
-                          active
-                            ? 'bg-zinc-950 font-semibold text-white'
-                            : 'font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950'
-                        )}
-                      >
-                        <Icon
-                          className={cn(
-                            'h-4 w-4 shrink-0',
-                            active ? 'text-white' : 'text-zinc-600'
-                          )}
-                          aria-hidden="true"
-                        />
-                        <span>{item.name}</span>
-                      </Link>
-                    );
-                  })}
-                </nav>
-
-                <div className="border-t border-zinc-200 p-4">
-                  <button
-                    type="button"
-                    onClick={() => setLogoutConfirmOpen(true)}
-                    disabled={loggingOut}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-500 bg-white px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-zinc-100"
-                  >
-                    <ExitIcon className="h-4 w-4" aria-hidden="true" />
-                    <span>{loggingOut ? 'Keluar...' : 'Keluar Akun'}</span>
-                  </button>
-                </div>
-              </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-          </DialogPrimitive.Root>
         </header>
 
         <main
           id="main-content"
-          className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 print:max-w-none print:p-0"
+          className="min-w-0 flex-1 bg-white px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
         >
           <div className="mx-auto w-full max-w-[1380px] print:max-w-none">
             {children}
@@ -550,6 +558,7 @@ export default function Navbar({ user, children }: NavbarProps) {
       </div>
 
       <ConfirmDialog
+        key={user.id}
         open={logoutConfirmOpen}
         onOpenChange={(open) => {
           if (!loggingOut) setLogoutConfirmOpen(open);

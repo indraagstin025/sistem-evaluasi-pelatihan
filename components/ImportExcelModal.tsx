@@ -294,7 +294,7 @@ export default function ImportExcelModal({
       >
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <TableIcon className="h-4 w-4 text-zinc-950" aria-hidden="true" />
+            <TableIcon className="h-4 w-4 text-[#087443]" aria-hidden="true" />
             <DialogTitle>Impor File Excel</DialogTitle>
           </div>
           <DialogDescription>
@@ -325,14 +325,14 @@ export default function ImportExcelModal({
               onClick={() => fileInputRef.current?.click()}
               className={`flex w-full flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed p-6 text-center transition ${
                 isDragging
-                  ? 'border-zinc-950 bg-zinc-100'
-                  : 'border-zinc-400 bg-zinc-50 hover:border-zinc-950 hover:bg-zinc-100/70'
+                  ? 'border-[#087443] bg-emerald-50'
+                  : 'border-zinc-300 bg-slate-50 hover:border-[#087443] hover:bg-emerald-50'
               }`}
             >
-              <UploadIcon className="h-5 w-5 text-zinc-950" aria-hidden="true" />
+              <UploadIcon className="h-5 w-5 text-[#087443]" aria-hidden="true" />
               <div>
                 <p className="text-sm font-medium text-zinc-950">
-                  Tarik file Excel ke sini, atau <span className="font-semibold text-zinc-950 underline underline-offset-4">pilih file</span>
+                  Tarik file Excel ke sini, atau <span className="font-semibold text-[#087443] underline underline-offset-4">pilih file</span>
                 </p>
                 <p className="mt-1 text-xs font-normal text-zinc-600">
                   Boleh 1 atau 2 file (.xlsx atau .xls); jenis filenya dikenali otomatis.
@@ -363,10 +363,10 @@ export default function ImportExcelModal({
                           <span
                             className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
                               item.type === 'olah_data'
-                                ? 'bg-zinc-950 text-white'
+                                ? 'border border-sky-200 bg-sky-50 text-[#0C4A6E]'
                                 : item.type === 'form_penilaian'
-                                ? 'border border-zinc-300 bg-zinc-100 text-zinc-900'
-                                : 'border border-zinc-900 bg-white text-zinc-950'
+                                ? 'border border-emerald-200 bg-emerald-50 text-[#0E5A43]'
+                                : 'border border-amber-200 bg-amber-50 text-amber-900'
                             }`}
                           >
                             {item.type === 'olah_data'
@@ -387,7 +387,7 @@ export default function ImportExcelModal({
                       onClick={() => handleRemoveFile(idx)}
                       disabled={isProcessing}
                       aria-label={`Hapus file ${item.file.name}`}
-                      className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 disabled:opacity-40 sm:h-8 sm:w-8"
+                      className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-50 hover:text-[#B91C1C] disabled:opacity-40 sm:h-8 sm:w-8"
                     >
                       <TrashIcon className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -399,9 +399,9 @@ export default function ImportExcelModal({
 
           {/* Pilihan file survei jika mengunggah dua file survei (Radix RadioGroup) */}
           {hasTwoSurveys && (
-            <div className="space-y-2.5 rounded-lg border border-zinc-900 bg-zinc-100 p-3.5 text-xs text-zinc-950">
+            <div className="space-y-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
               <div className="flex items-start gap-2">
-                <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950" aria-hidden="true" />
+                <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
                 <p className="font-normal">
                   <span className="font-semibold">Kedua file terdeteksi sebagai file survei.</span>{' '}
                   Pilih salah satu file sebagai data survei utama:
@@ -428,8 +428,8 @@ export default function ImportExcelModal({
           )}
 
           {hasTwoInterviews && (
-            <div className="flex items-start gap-2 rounded-lg border border-zinc-900 bg-zinc-100 p-3.5 text-xs text-zinc-950">
-              <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+              <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <p className="font-normal">
                 <span className="font-semibold">Kedua file adalah Form Penilaian Wawancara.</span>{' '}
                 Tambahkan file Olah Data Survei sebagai data utama peserta (nama, Nomor Induk Pegawai/NIP, dan instansi).
@@ -438,8 +438,8 @@ export default function ImportExcelModal({
           )}
 
           {hasOnlyInterview && (
-            <div className="flex items-start gap-2 rounded-lg border border-zinc-900 bg-zinc-100 p-3.5 text-xs text-zinc-950">
-              <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+              <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <p className="font-normal">
                 <span className="font-semibold">Baru ada file wawancara.</span>{' '}
                 Tambahkan juga file Olah Data Survei agar daftar peserta dapat dimuat.
@@ -448,8 +448,8 @@ export default function ImportExcelModal({
           )}
 
           {hasOnlySurvey && (
-            <div className="flex items-start gap-2 rounded-lg border border-zinc-300 bg-zinc-50 p-3.5 text-xs text-zinc-800">
-              <InfoCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-800" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-xs text-[#0C4A6E]">
+              <InfoCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#0369A1]" aria-hidden="true" />
               <p className="font-normal">
                 <span className="font-semibold text-zinc-950">Form Penilaian Wawancara tidak disertakan.</span>{' '}
                 Nilai Survei tetap diproses, sementara nilai Wawancara dan Nilai Akhir Berbobot berstatus Belum dinilai.
@@ -458,8 +458,8 @@ export default function ImportExcelModal({
           )}
 
           {surveyFiles.length === 1 && interviewFiles.length === 1 && (
-            <div className="flex items-start gap-2 rounded-lg border border-zinc-300 bg-white p-3.5 text-xs text-zinc-900">
-              <CheckCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-[#0E5A43]">
+              <CheckCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#087443]" aria-hidden="true" />
               <p className="font-normal">
                 <span className="font-semibold text-zinc-950">Kedua file lengkap.</span>{' '}
                 File Olah Data Survei dan Form Penilaian Wawancara siap diproses.
@@ -468,9 +468,9 @@ export default function ImportExcelModal({
           )}
 
           {errorMessage && (
-            <div role="alert" className="flex flex-col gap-2.5 rounded-lg border border-zinc-950 bg-zinc-950 p-3.5 text-xs text-white">
+            <div role="alert" className="flex flex-col gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-[#991B1B]">
               <div className="flex items-start gap-2">
-                <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+                <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
                 <p>{errorMessage}</p>
               </div>
               {isNetworkBlockedError && (
@@ -478,7 +478,7 @@ export default function ImportExcelModal({
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-white transition hover:bg-zinc-800"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 text-[11px] font-medium text-[#991B1B] transition hover:bg-red-100"
                   >
                     <ReloadIcon className="h-3 w-3" aria-hidden="true" />
                     Muat Ulang Halaman
@@ -489,8 +489,8 @@ export default function ImportExcelModal({
           )}
 
           {successMessage && (
-            <div role="status" className="flex items-start gap-2 rounded-lg border border-zinc-900 bg-zinc-100 p-3.5 text-xs text-zinc-950">
-              <CheckCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950" aria-hidden="true" />
+            <div role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-[#0E5A43]">
+              <CheckCircledIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#087443]" aria-hidden="true" />
               <p>{successMessage}</p>
             </div>
           )}
@@ -501,7 +501,7 @@ export default function ImportExcelModal({
             type="button"
             onClick={onClose}
             disabled={isProcessing}
-            className="rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100 disabled:opacity-50"
+            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100 disabled:opacity-50"
           >
             Batal
           </button>
@@ -512,7 +512,7 @@ export default function ImportExcelModal({
             disabled={!isReady || hasOnlyInterview || isProcessing}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
               isReady && !hasOnlyInterview && !isProcessing
-                ? 'bg-zinc-950 text-white hover:bg-zinc-800'
+                ? 'bg-[#087443] text-white hover:bg-[#065E36]'
                 : 'cursor-not-allowed bg-zinc-200 text-zinc-600'
             }`}
           >

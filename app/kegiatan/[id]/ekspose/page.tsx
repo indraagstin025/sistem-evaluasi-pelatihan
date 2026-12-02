@@ -1,6 +1,6 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
-import { getSessionUser } from '@/lib/auth';
+import { canAccessKegiatan, getSessionUser } from '@/lib/auth';
 import KegiatanEksposeClient from '@/components/kegiatan/KegiatanEksposeClient';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,10 @@ export default async function KegiatanEksposePage({
 }) {
   const user = await getSessionUser();
   if (!user) redirect('/login');
-  if (user.role !== 'SUPER_ADMIN') redirect(`/kegiatan/${params.id}/wawancara`);
+  if (user.mustChangePassword) redirect('/ganti-sandi');
 
-  return <KegiatanEksposeClient kegiatanId={params.id} />;
+  const allowed = await canAccessKegiatan(user, params.id);
+  if (!allowed) redirect('/kegiatan');
+
+  return <KegiatanEksposeClient kegiatanId={params.id} viewerRole={user.role} />;
 }

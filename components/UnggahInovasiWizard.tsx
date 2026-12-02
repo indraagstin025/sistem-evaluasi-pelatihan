@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
+  ArrowLeftIcon,
   CheckCircledIcon,
   CheckIcon,
+  CopyIcon,
   ExclamationTriangleIcon,
   FileTextIcon,
   ImageIcon,
+  InfoCircledIcon,
   ReloadIcon,
   UploadIcon,
 } from '@radix-ui/react-icons';
@@ -85,7 +89,30 @@ function formatBytes(bytes: number | null | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export default function UnggahInovasiWizard() {
+interface UnggahInovasiWizardProps {
+  viewerRole?: 'SUPER_ADMIN' | 'EVALUATOR' | null;
+  viewerNama?: string | null;
+}
+
+export default function UnggahInovasiWizard({
+  viewerRole = null,
+  viewerNama = null,
+}: UnggahInovasiWizardProps = {}) {
+  const isStaffViewer = viewerRole === 'SUPER_ADMIN' || viewerRole === 'EVALUATOR';
+  const staffRoleLabel = viewerRole === 'SUPER_ADMIN' ? 'Super Admin' : 'Evaluator';
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyPublicLink = async () => {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      await navigator.clipboard.writeText(`${origin}/unggah-inovasi`);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2500);
+    } catch {
+      setLinkCopied(false);
+    }
+  };
+
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [kegiatanList, setKegiatanList] = useState<PublicKegiatanItem[]>([]);
   const [loadingKegiatan, setLoadingKegiatan] = useState(true);
@@ -303,15 +330,78 @@ export default function UnggahInovasiWizard() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-16">
+      {isStaffViewer && (
+        <div
+          role="status"
+          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <InfoCircledIcon
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#087443]"
+                aria-hidden="true"
+              />
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-[#0E5A43]">
+                  Mode Akses Staf · Masuk sebagai {staffRoleLabel}
+                  {viewerNama ? ` (${viewerNama})` : ''}
+                </p>
+                <p className="text-xs leading-relaxed text-zinc-700">
+                  Halaman <strong>Unggah Inovasi</strong> ini diperuntukkan bagi{' '}
+                  <strong>Peserta / Alumni</strong> (tanpa login), bukan formulir pengisian untuk{' '}
+                  {staffRoleLabel}. Anda tetap dapat mengakses seluruh langkah untuk meninjau
+                  formulir, membantu peserta, atau menyalin tautan untuk dibagikan.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end lg:flex-row lg:items-center">
+              <button
+                type="button"
+                onClick={handleCopyPublicLink}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-100"
+              >
+                {linkCopied ? (
+                  <>
+                    <CheckIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
+                    <span>Tautan Disalin</span>
+                  </>
+                ) : (
+                  <>
+                    <CopyIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
+                    <span>Salin Tautan Peserta</span>
+                  </>
+                )}
+              </button>
+              <Link
+                href="/kegiatan"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#087443] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#065E36]"
+              >
+                <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Daftar Kegiatan</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-2xl border border-zinc-200 bg-white p-6">
-        <p className="text-xs font-medium text-zinc-600">
-          Evaluasi Pasca Pelatihan · Badan Pengembangan Sumber Daya Manusia (BPSDM) Provinsi Jawa Barat
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">
-          Unggah Dokumen Proper (Tautan Publik)
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#0E5A43]">
+            Khusus Peserta / Alumni · Tanpa Login
+          </span>
+          <p className="text-xs font-medium text-zinc-600">
+            Evaluasi Pasca Pelatihan · BPSDM Provinsi Jawa Barat
+          </p>
+        </div>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950">
+          Unggah Inovasi / Proper Peserta
         </h1>
         <p className="mt-1.5 text-sm font-normal text-zinc-600">
-          Ikuti 3 langkah berikut untuk mengunggah Proper (laporan Proyek Perubahan peserta) tanpa perlu masuk akun. Batas maksimal ukuran per file adalah 3 MB.
+          Formulir ini ditujukan khusus bagi <strong>peserta/alumni pelatihan</strong> untuk
+          mengunggah laporan Proyek Perubahan (Proper) tanpa perlu masuk akun, bukan untuk
+          diisi oleh Evaluator atau Super Admin. Ikuti 3 langkah berikut (maksimal 3 MB per
+          berkas).
         </p>
 
         {/* Indikator 3 Langkah */}
@@ -328,9 +418,9 @@ export default function UnggahInovasiWizard() {
                 key={item.num}
                 className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
                   active
-                    ? 'border-zinc-950 bg-zinc-950 text-white'
+                    ? 'border-[#087443] bg-[#087443] text-white'
                     : done
-                      ? 'border-zinc-400 bg-zinc-100 text-zinc-950'
+                      ? 'border-emerald-200 bg-emerald-50 text-[#0E5A43]'
                       : 'border-zinc-200 bg-white text-zinc-500'
                 }`}
               >
@@ -347,12 +437,12 @@ export default function UnggahInovasiWizard() {
       )}
 
       {successMsg && (
-        <div className="rounded-2xl border border-zinc-950 bg-zinc-950 p-6 text-white">
+        <div className="rounded-2xl border border-[#126E55] bg-[#126E55] p-6 text-white">
           <div className="flex items-start gap-3">
             <CheckCircledIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
               <h2 className="text-base font-semibold">{successMsg}</h2>
-              <p className="mt-1 text-xs text-zinc-300">
+              <p className="mt-1 text-xs text-emerald-100">
                 Peserta: {verifiedPeserta?.nama} ({verifiedPeserta?.nip}) · Dokumen: {dokumenNama}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -361,7 +451,7 @@ export default function UnggahInovasiWizard() {
                   onClick={() => {
                     setSuccessMsg(null);
                   }}
-                  className="rounded-lg border border-white/40 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/10"
+                  className="rounded-lg border border-emerald-200 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#0E5A43]"
                 >
                   Ubah Isian
                 </button>
@@ -373,7 +463,7 @@ export default function UnggahInovasiWizard() {
                     setNip('');
                     setStep(1);
                   }}
-                  className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-zinc-200"
+                  className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#126E55] transition hover:bg-emerald-50"
                 >
                   Unggah untuk Peserta Lain
                 </button>
@@ -412,7 +502,7 @@ export default function UnggahInovasiWizard() {
                   Nama Pelatihan / Kegiatan
                 </label>
                 <Select value={selectedKegiatanId} onValueChange={setSelectedKegiatanId}>
-                  <SelectTrigger id="public-kegiatan-select" className="border-zinc-500">
+                  <SelectTrigger id="public-kegiatan-select" className="border-zinc-300">
                     <SelectValue placeholder="Pilih kegiatan..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -426,8 +516,8 @@ export default function UnggahInovasiWizard() {
               </div>
 
               {selectedKegiatan && (
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-700">
-                  <p className="font-semibold text-zinc-950">{selectedKegiatan.nama}</p>
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-zinc-700">
+                  <p className="font-semibold text-[#0E5A43]">{selectedKegiatan.nama}</p>
                   <p className="mt-1">
                     {selectedKegiatan.penyelenggara} · {selectedKegiatan.lokasi}
                   </p>
@@ -446,7 +536,7 @@ export default function UnggahInovasiWizard() {
                     setErrorMsg(null);
                     setStep(2);
                   }}
-                  className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                  className="min-h-[40px] rounded-lg bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
                 >
                   Lanjut ke Verifikasi NIP
                 </button>
@@ -486,7 +576,7 @@ export default function UnggahInovasiWizard() {
               value={nip}
               onChange={(e) => setNip(e.target.value)}
               placeholder="Contoh: 197601042008011003"
-              className="w-full rounded-lg border border-zinc-500 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
             />
           </div>
 
@@ -497,14 +587,14 @@ export default function UnggahInovasiWizard() {
                 setErrorMsg(null);
                 setStep(1);
               }}
-              className="min-h-[40px] rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-zinc-100"
+              className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
             >
               Kembali Pilih Kegiatan
             </button>
             <button
               type="submit"
               disabled={verifying || !nip.trim()}
-              className="min-h-[40px] rounded-lg bg-zinc-950 px-5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              className="min-h-[40px] rounded-lg bg-[#087443] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
             >
               {verifying ? 'Memverifikasi...' : 'Verifikasi NIP'}
             </button>
@@ -518,7 +608,7 @@ export default function UnggahInovasiWizard() {
           <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-zinc-600">Peserta Terverifikasi</p>
+                <p className="text-xs font-medium text-[#087443]">Peserta Terverifikasi</p>
                 <h2 className="text-lg font-semibold text-zinc-950">{verifiedPeserta.nama}</h2>
                 <p className="mt-0.5 font-mono text-xs text-zinc-600">
                   NIP {verifiedPeserta.nip || '-'} · {verifiedPeserta.instansi || '-'}
@@ -530,15 +620,15 @@ export default function UnggahInovasiWizard() {
                   setStep(2);
                   setVerifiedPeserta(null);
                 }}
-                className="rounded-lg border border-zinc-500 bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-zinc-100"
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
               >
                 Ganti Peserta
               </button>
             </div>
 
             {verifiedPeserta.properSebelumnya && (
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-zinc-400 bg-zinc-50 p-3 text-xs text-zinc-800">
-                <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-950" aria-hidden="true" />
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
                 <p>
                   Anda sudah pernah mengunggah dokumen Proper (
                   <span className="font-semibold">{verifiedPeserta.properSebelumnya.dokumenNama}</span>
@@ -567,12 +657,12 @@ export default function UnggahInovasiWizard() {
                 value={judulProper}
                 onChange={(e) => setJudulProper(e.target.value)}
                 placeholder="Tuliskan judul lengkap Proper Anda"
-                className="w-full rounded-lg border border-zinc-500 bg-white px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
             </div>
 
             {/* Jangka Menengah */}
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-3">
+            <div className="rounded-xl border border-zinc-200 bg-slate-50 p-4 space-y-3">
               <p className="text-sm font-semibold text-zinc-950">Jangka Menengah</p>
               <div>
                 <label
@@ -588,7 +678,7 @@ export default function UnggahInovasiWizard() {
                   value={menMilestone}
                   onChange={(e) => setMenMilestone(e.target.value)}
                   placeholder="Contoh: Tahapan ke-5 - Penerapan aplikasi & penyusunan SOP"
-                  className="w-full rounded-lg border border-zinc-500 bg-white p-2.5 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
@@ -627,9 +717,9 @@ export default function UnggahInovasiWizard() {
                   <div className="flex flex-wrap items-center gap-3">
                     <label
                       htmlFor="foto-menengah"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-500 bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-zinc-100"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-50"
                     >
-                      <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ImageIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                       <span>
                         {uploadingField === 'foto_menengah'
                           ? 'Mengunggah...'
@@ -646,7 +736,7 @@ export default function UnggahInovasiWizard() {
                       className="sr-only"
                     />
                     {menFotoNama && (
-                      <span className="text-xs font-medium text-zinc-800">
+                      <span className="text-xs font-medium text-[#0E5A43]">
                         File tersimpan: {menFotoNama}
                       </span>
                     )}
@@ -656,7 +746,7 @@ export default function UnggahInovasiWizard() {
             </div>
 
             {/* Jangka Panjang */}
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-3">
+            <div className="rounded-xl border border-zinc-200 bg-slate-50 p-4 space-y-3">
               <p className="text-sm font-semibold text-zinc-950">Jangka Panjang</p>
               <div>
                 <label
@@ -672,7 +762,7 @@ export default function UnggahInovasiWizard() {
                   value={panMilestone}
                   onChange={(e) => setPanMilestone(e.target.value)}
                   placeholder="Tuliskan target dan rencana jangka panjang"
-                  className="w-full rounded-lg border border-zinc-500 bg-white p-2.5 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
                 />
               </div>
 
@@ -711,9 +801,9 @@ export default function UnggahInovasiWizard() {
                   <div className="flex flex-wrap items-center gap-3">
                     <label
                       htmlFor="foto-panjang"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-500 bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-zinc-100"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-50"
                     >
-                      <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ImageIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                       <span>
                         {uploadingField === 'foto_panjang'
                           ? 'Mengunggah...'
@@ -730,7 +820,7 @@ export default function UnggahInovasiWizard() {
                       className="sr-only"
                     />
                     {panFotoNama && (
-                      <span className="text-xs font-medium text-zinc-800">
+                      <span className="text-xs font-medium text-[#0E5A43]">
                         File tersimpan: {panFotoNama}
                       </span>
                     )}
@@ -753,23 +843,23 @@ export default function UnggahInovasiWizard() {
                 value={kondisiSaatIni}
                 onChange={(e) => setKondisiSaatIni(e.target.value)}
                 placeholder="Jelaskan kondisi terkini pelaksanaan Proper di unit kerja Anda"
-                className="w-full rounded-lg border border-zinc-500 bg-white p-2.5 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-xs text-zinc-950 placeholder:text-zinc-500 focus:border-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087443]"
               />
             </div>
 
-            <div className="rounded-xl border border-dashed border-zinc-500 bg-zinc-50 p-4">
+            <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50 p-4">
               <label
                 htmlFor="dokumen-proper"
-                className="block text-xs font-semibold text-zinc-950"
+                className="block text-xs font-semibold text-[#0E5A43]"
               >
                 Unggah Dokumen Proper (PDF, Word, PowerPoint, Excel, ZIP, RAR · Maks. 3 MB)
               </label>
               <div className="mt-2.5 flex flex-wrap items-center gap-3">
                 <label
                   htmlFor="dokumen-proper"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-500 bg-white px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-zinc-100"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-xs font-medium text-[#0E5A43] transition hover:bg-emerald-100"
                 >
-                  <UploadIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <UploadIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                   <span>
                     {uploadingField === 'dokumen'
                       ? 'Mengunggah...'
@@ -786,8 +876,8 @@ export default function UnggahInovasiWizard() {
                   className="sr-only"
                 />
                 {dokumenNama && (
-                  <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-400 bg-white px-2.5 py-1 text-xs text-zinc-900">
-                    <FileTextIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-white px-2.5 py-1 text-xs text-[#0E5A43]">
+                    <FileTextIcon className="h-3.5 w-3.5 text-[#087443]" aria-hidden="true" />
                     <span className="font-medium">{dokumenNama}</span>
                     {dokumenSizeBytes ? (
                       <span className="font-mono text-[11px] text-zinc-600">
@@ -803,7 +893,7 @@ export default function UnggahInovasiWizard() {
               <button
                 type="submit"
                 disabled={submitting || uploadingField !== null}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#087443] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#065E36] disabled:opacity-50"
               >
                 <CheckIcon className="h-4 w-4" aria-hidden="true" />
                 <span>{submitting ? 'Menyimpan...' : 'Simpan & Kirim Dokumen Proper'}</span>
