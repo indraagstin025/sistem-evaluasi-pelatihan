@@ -1,3 +1,4 @@
+import { kegiatanDemo, dokumenSimulasi } from '../simulasi';
 import { prisma } from '@/lib/prisma';
 import { canAccessKegiatan, type SessionUser } from '@/lib/auth';
 import { KRITERIA_LABEL_MAP } from '@/lib/wawancara-kriteria';
@@ -16,6 +17,7 @@ export interface KegiatanListItem {
   totalPeserta: number;
   totalTim: number;
   totalProper: number;
+  totalSimulasi?: number;
   totalSelisih: number;
   wawancaraSelesaiCount: number;
   timSaya?: Array<{ id: string; namaTim: string; linkMeeting: string | null }>;
@@ -30,11 +32,12 @@ export async function listKegiatanForUser(user: SessionUser): Promise<KegiatanLi
     const [kegiatan, selesaiGroups] = await Promise.all([
       prisma.kegiatan.findMany({
         include: {
+          inovasiProper: {where:{dokumenFileId:{not:null}}, select:{dokumenNama:true}},
           _count: {
             select: {
               peserta: true,
               tim: true,
-              inovasiProper: true,
+
               selisihImport: true,
             },
           },
@@ -56,7 +59,7 @@ export async function listKegiatanForUser(user: SessionUser): Promise<KegiatanLi
       selesaiMap.set(g.kegiatanId, g._count._all);
     }
 
-    return kegiatan.map(({ _count, tanggalMulai, tanggalSelesai, createdAt, updatedAt, ...rest }) => ({
+    return kegiatan.map(({ _count, inovasiProper, tanggalMulai, tanggalSelesai, createdAt, updatedAt, ...rest }) => ({
       ...rest,
       tanggalMulai: tanggalMulai.toISOString(),
       tanggalSelesai: tanggalSelesai.toISOString(),
@@ -64,7 +67,8 @@ export async function listKegiatanForUser(user: SessionUser): Promise<KegiatanLi
       updatedAt: updatedAt.toISOString(),
       totalPeserta: _count.peserta,
       totalTim: _count.tim,
-      totalProper: _count.inovasiProper,
+      totalProper: inovasiProper.length,
+      totalSimulasi: inovasiProper.filter(r => kegiatanDemo(rest.nama) || dokumenSimulasi(r.dokumenNama)).length,
       totalSelisih: _count.selisihImport,
       wawancaraSelesaiCount: selesaiMap.get(rest.id) ?? 0,
     }));
@@ -88,7 +92,7 @@ export async function listKegiatanForUser(user: SessionUser): Promise<KegiatanLi
             select: {
               id: true,
               wawancaraSelesaiAt: true,
-              inovasiProper: { select: { id: true } },
+              inovasiProper: { select: { id: true, dokumenNama:true, dokumenFileId:true } },
             },
           },
         },
@@ -107,7 +111,9 @@ export async function listKegiatanForUser(user: SessionUser): Promise<KegiatanLi
       updatedAt: updatedAt.toISOString(),
       totalPeserta: myPeserta.length,
       totalTim: tim.length,
-      totalProper: myPeserta.filter((p) => p.inovasiProper !== null).length,
+      totalProper: myPeserta.filter(p => p.inovasiProper?.dokumenFileId).length,
+      totalSimulasi: myPeserta.filter(p => p.inovasiProper?.dokumenFileId &&
+        (kegiatanDemo(rest.nama) || dokumenSimulasi(p.inovasiProper.dokumenNama))).length,
       totalSelisih: 0,
       wawancaraSelesaiCount: myPeserta.filter(
         (p) => p.wawancaraSelesaiAt !== null && p.inovasiProper !== null
@@ -181,6 +187,7 @@ export async function getKegiatanDetailForUser(
                 jangkaMenengahStatus: true,
                 jangkaPanjangStatus: true,
                 dokumenNama: true,
+                dokumenFileId: true,
                 updatedAt: true,
               },
             },

@@ -1,3 +1,4 @@
+import { versiRekap } from '@/lib/rekap-aktif';
 import { prisma } from '@/lib/prisma';
 import { buatPembahasanGrafikWithMeta, sanitizeAiErrorMessage } from '@/lib/ai';
 import {
@@ -442,6 +443,7 @@ export async function processNextAiJob(kegiatanId: string): Promise<ProcessAiJob
     }
 
     const payload = {
+      versiRekap: versiRekap(claimedJob.grafikKey, rekap, konfirmasiMap, kesimpulanCtx),
       judul: meta.item.judul,
       poin1: meta.item.poin1,
       poin2: meta.item.poin2,

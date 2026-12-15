@@ -2,12 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireSession } from '@/lib/auth';
 import { handleApiError } from '@/lib/api-error';
-import { generatePembahasanTemplate, type PembahasanItem } from '@/lib/ai';
-import {
-  getKonfirmasiWawancaraMap,
-  getRekapGrafikMap,
-  PEMBAHASAN_KEYS,
-} from '@/lib/pembahasan-server';
+import { bacaRekapAktif, PESAN_TINJAU } from '@/lib/rekap-aktif';
+import { kegiatanDemo } from '@/lib/simulasi';
 import { generateEksposePptxBuffer } from '@/lib/pptx-ekspose';
 
 export const runtime = 'nodejs';
@@ -43,39 +39,14 @@ export async function GET(request: Request) {
       );
     }
 
-    const [rekapMap, konfirmasiMap, saved] = await Promise.all([
-      getRekapGrafikMap(kegiatanId),
-      getKonfirmasiWawancaraMap(kegiatanId),
-      prisma.pembahasan.findMany({ where: { kegiatanId } }),
-    ]);
-
-    const pembahasanMap: Record<string, PembahasanItem> = {};
-    for (const key of PEMBAHASAN_KEYS) {
-      const existing = saved.find((s) => s.grafikKey === key);
-      if (existing) {
-        pembahasanMap[key] = {
-          grafikKey: existing.grafikKey,
-          judul: existing.judul,
-          poin1: existing.poin1,
-          poin2: existing.poin2,
-          poin3: existing.poin3,
-          poin4: existing.poin4,
-          teksLengkap: existing.teksLengkap,
-          catatanKonfirmasi: existing.catatanKonfirmasi,
-          ringkasanKonteks: existing.ringkasanKonteks,
-          sumber:
-            existing.sumber === 'ai' || existing.sumber === 'manual'
-              ? existing.sumber
-              : 'template',
-        };
-      } else {
-        const rekap = key === 'kesimpulan' ? undefined : rekapMap[key];
-        pembahasanMap[key] = generatePembahasanTemplate(key, rekap);
-      }
+    const {data: pembahasanMap, rekapMap, konfirmasiMap, context} = await bacaRekapAktif(kegiatanId);
+    if (Object.values(pembahasanMap).some(item => item.perluTinjau)) {
+      return NextResponse.json({success:false, error:PESAN_TINJAU}, {status:409});
     }
 
     const pptxBuffer = await generateEksposePptxBuffer({
       kegiatanNama: kegiatan.nama,
+      simulasi: kegiatanDemo(kegiatan.nama) || !!context.evidenceStats?.jumlahSimulasi,
       rekapMap,
       pembahasanMap,
       konfirmasiMap,

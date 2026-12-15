@@ -1,3 +1,5 @@
+import { bacaRekapAktif, PESAN_TINJAU } from '@/lib/rekap-aktif';
+import { kegiatanDemo } from '@/lib/simulasi';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireSession } from '@/lib/auth';
@@ -94,20 +96,12 @@ export async function GET(request: Request) {
         },
         orderBy: [{ tim: { urutan: 'asc' } }, { nama: 'asc' }],
       }),
-      pesertaId
-        ? Promise.resolve([])
-        : prisma.pembahasan.findMany({
-            where: { kegiatanId },
-            select: {
-              grafikKey: true,
-              poin1: true,
-              poin2: true,
-              poin3: true,
-              poin4: true,
-              catatanKonfirmasi: true,
-              ringkasanKonteks: true,
-            },
-          }),
+      pesertaId ? Promise.resolve([]) : bacaRekapAktif(kegiatanId).then(r => {
+        if (r.context.evidenceStats?.jumlahSimulasi && !kegiatanDemo(kegiatan.nama)) {
+          kegiatan.nama = '[MENGANDUNG DATA SIMULASI] ' + kegiatan.nama;
+        }
+        return Object.values(r.data);
+      }),
     ]);
 
     if (pesertaId && rawPeserta.length === 0) {
@@ -148,6 +142,9 @@ export async function GET(request: Request) {
       })),
     }));
 
+    if (pembahasanList.some(item => item.perluTinjau)) {
+      return NextResponse.json({success:false, error:PESAN_TINJAU}, {status:409});
+    }
     const pembahasanMap: Record<string, PdfPembahasanEntry> = {};
     for (const item of pembahasanList) {
       pembahasanMap[item.grafikKey] = item;

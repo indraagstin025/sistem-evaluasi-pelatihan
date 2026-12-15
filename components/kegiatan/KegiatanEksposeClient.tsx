@@ -26,7 +26,6 @@ import {
   EKSPOSE_CATEGORIES,
   EKSPOSE_GRAFIK_SLIDES,
   extractKesimpulanContent,
-  isKonfirmasiNarasiStillFresh,
   parseBoldSegments,
   type AiDataReadiness,
   type EksposeGrafikKey,
@@ -127,23 +126,13 @@ interface KriteriaKonfirmasiItem {
 function KonfirmasiWawancaraNotes({
   slideKey,
   konfirmasiMap,
-  aiCatatanKonfirmasi,
   variant = 'blue',
 }: {
   slideKey: keyof typeof EKSPOSE_SLIDE_KRITERIA_MAP;
   konfirmasiMap?: Record<string, KriteriaKonfirmasiItem> | null;
-  aiCatatanKonfirmasi?: string | null;
   variant?: 'blue' | 'peach';
 }) {
-  const hasFreshAiText = isKonfirmasiNarasiStillFresh(
-    aiCatatanKonfirmasi,
-    konfirmasiMap,
-    slideKey
-  );
-  const hasStaleAiText = Boolean(aiCatatanKonfirmasi && !hasFreshAiText);
-  const sentences = hasFreshAiText
-    ? [String(aiCatatanKonfirmasi).trim()]
-    : buildKonfirmasiNarasi(konfirmasiMap, slideKey);
+  const sentences = buildKonfirmasiNarasi(konfirmasiMap, slideKey);
   if (sentences.length === 0) return null;
 
   const wrapperClass =
@@ -157,22 +146,11 @@ function KonfirmasiWawancaraNotes({
         <p className="text-[11px] font-semibold text-slate-900">
           Catatan Konfirmasi Wawancara (Data Aktual)
         </p>
-        {hasFreshAiText && (
-          <span className="no-print rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[9px] font-medium text-slate-700">
-            Ringkasan AI · Sesuai Data
-          </span>
-        )}
       </div>
       <div className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-slate-800">
         {sentences.map((kalimat, idx) => (
           <p key={idx}>{kalimat}</p>
         ))}
-        {hasStaleAiText && (
-          <p className="no-print text-[10px] italic text-slate-600">
-            Status konfirmasi berubah di database; klik &ldquo;Buat dengan AI&rdquo; untuk
-            memperbarui kalimat AI.
-          </p>
-        )}
       </div>
     </div>
   );
@@ -696,6 +674,7 @@ export default function KegiatanEksposeClient({
         body: JSON.stringify({
           kegiatanId,
           grafikKey: key,
+          versiRekap: pembahasanMap[key]?.versiRekap,
           ...editForm,
         }),
         fallbackError: 'Gagal menyimpan perubahan pembahasan. Silakan coba lagi.',
@@ -720,7 +699,12 @@ export default function KegiatanEksposeClient({
     }
   };
 
+  const perluTinjau = Object.values(pembahasanMap).filter(item => item?.perluTinjau);
   const handlePrint = () => {
+    if (perluTinjau.length || editingKey) {
+      setActionError('Tinjau dan simpan pembahasan sebelum mencetak slide.');
+      return;
+    }
     window.print();
   };
 
@@ -1821,7 +1805,6 @@ export default function KegiatanEksposeClient({
                 <KonfirmasiWawancaraNotes
                   slideKey={slide.key}
                   konfirmasiMap={data?.konfirmasiWawancara}
-                  aiCatatanKonfirmasi={pItem?.catatanKonfirmasi}
                   variant="blue"
                 />
               </div>
@@ -1999,7 +1982,6 @@ export default function KegiatanEksposeClient({
               <KonfirmasiWawancaraNotes
                 slideKey="kesimpulan"
                 konfirmasiMap={data?.konfirmasiWawancara}
-                aiCatatanKonfirmasi={kesimpulanItem?.catatanKonfirmasi}
                 variant="peach"
               />
             </div>
@@ -2230,11 +2212,13 @@ export default function KegiatanEksposeClient({
                 const displayKonteks =
                   aiKonteksText ||
                   buildRingkasanKonteksFallback({
-                    rataSurveiL: data.polaSelisih.rataSurveiL ?? null,
-                    rataWawancaraM: data.polaSelisih.rataWawancaraM ?? null,
+                    rataSurveiL: data.polaSelisih.rataSurveiPasangan ?? null,
+                    rataWawancaraM: data.polaSelisih.rataWawancaraPasangan ?? null,
                     surveiJauhLebihTinggi: data.polaSelisih.surveiJauhLebihTinggi ?? 0,
                     skorWawancaraRendah: data.polaSelisih.skorWawancaraRendah ?? 0,
                     totalPeserta,
+                    totalBerpasangan: data.polaSelisih.totalBerpasangan,
+                    jumlahSimulasi: data.evidenceSummary?.jumlahSimulasi,
                     sudahUnggahEvidence: data.evidenceSummary?.sudahUnggah,
                     kendalaTemaCount: data.analisisTerbukaTersedia?.kendalaTemaCount,
                     wawancaraTemaCount: data.analisisTerbukaTersedia?.wawancaraTemaCount,
@@ -2354,11 +2338,15 @@ export default function KegiatanEksposeClient({
             className="relative inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-zinc-600 transition hover:text-[#087443] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443] aria-selected:text-[#087443] aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-[3px] aria-selected:after:border-[#087443] aria-selected:after:content-['']"
           >
             <ReaderIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Paparan Slide (6 Grafik &amp; AI)</span>
+            <span>Paparan Slide (5 Grafik &amp; Kesimpulan)</span>
           </button>
         </div>
       </div>
 
+      {activeMode === 'data' && perluTinjau.length > 0 && (
+        <StatusBanner tone="warning" title="Ekspor laporan menunggu peninjauan"
+          message="Buka Paparan Slide untuk meninjau pembahasan yang belum sesuai dengan rekap terbaru." />
+      )}
       {activeMode === 'data' ? (
         <div role="tabpanel" aria-labelledby="tab-ekspose-data" className="no-print space-y-4">
           {actionError && (
@@ -2393,11 +2381,25 @@ export default function KegiatanEksposeClient({
             </p>
           </header>
 
+      {perluTinjau.length > 0 && (
+        <StatusBanner tone="warning" title="Pembahasan perlu ditinjau sebelum ekspor"
+          message={`Rekap berubah atau versi lama belum tercatat. Slide ${perluTinjau.map(i => SLIDE_QUEUE_LABELS[i.grafikKey] || i.grafikKey).join(', ')} menampilkan templat terbaru. Periksa dan simpan melalui tombol sunting atau buat ulang pembahasan. Menyimpan akan mengganti teks lama.`} />
+      )}
+      {perluTinjau.filter(item => item.teksSebelumnya).map(item => (
+        <details key={item.grafikKey} className="no-print rounded-xl border p-3 text-sm text-zinc-700">
+          <summary className="cursor-pointer">Bandingkan dengan teks lama · {SLIDE_QUEUE_LABELS[item.grafikKey] || item.grafikKey}</summary>
+          <p className="mt-2 whitespace-pre-line">{item.teksSebelumnya}</p>
+        </details>
+      ))}
+      {!!data?.evidenceSummary?.jumlahSimulasi && (
+        <StatusBanner tone="warning" title="Mengandung data simulasi"
+          message={`Dokumen simulasi ${data.evidenceSummary.jumlahSimulasi}, tanpa penanda simulasi ${data.evidenceSummary.sudahUnggah}, tanpa dokumen ${data.evidenceSummary.belumUnggah}. Periksa sumber data sebelum menggunakan hasil ini.`} />
+      )}
       {selisihImportCount > 0 && (
         <StatusBanner
           tone="info"
-          title="Sumber Nilai Aktif: Form Penilaian"
-          message={`Terdapat ${selisihImportCount} selisih nilai antarfile Excel yang tercatat pada panel peringatan. Seluruh grafik Ekspose memakai angka resmi Form Penilaian.`}
+          title="Acuan impor wawancara"
+          message={`Terdapat ${selisihImportCount} selisih nilai antarfile Excel yang tercatat pada panel peringatan. Acuan impor wawancara adalah Form Penilaian. Grafik mengikuti nilai yang tersimpan setelah penyuntingan.`}
           className="no-print"
         />
       )}

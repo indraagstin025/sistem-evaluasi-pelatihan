@@ -1,4 +1,5 @@
 'use client';
+import { kegiatanDemo, dokumenSimulasi } from '@/lib/simulasi';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -167,8 +168,12 @@ export default function KegiatanRingkasanClient({
     return <StatusBanner tone="error" title="Gagal memuat kegiatan" message={error} />;
   }
 
+  const simulasi = peserta.filter(p => p.inovasiProper?.dokumenFileId &&
+    (kegiatanDemo(data?.kegiatan?.nama) || dokumenSimulasi(p.inovasiProper.dokumenNama))).length;
   return (
     <div className="space-y-6">
+      {simulasi > 0 && <StatusBanner tone="warning" title="Ada dokumen simulasi"
+        message={`Jumlah dokumen Proper mencakup ${simulasi} dokumen simulasi. Periksa rinciannya di Pantau Wawancara.`} />}
       <StatCards
         kegiatanId={kegiatanId}
         viewerRole={data?.viewerRole}
@@ -183,7 +188,7 @@ export default function KegiatanRingkasanClient({
           totalWawancaraSelesai={
             peserta.filter((p) => Boolean(p.wawancaraSelesaiAt && p.inovasiProper)).length
           }
-          totalProper={peserta.filter((p) => Boolean(p.inovasiProper)).length}
+          totalProper={peserta.filter((p) => Boolean(p.inovasiProper?.dokumenFileId)).length}
         />
       )}
 
@@ -215,7 +220,7 @@ export default function KegiatanRingkasanClient({
                 Peringatan Selisih Nilai Antarfile Excel ({selisihImport.length} temuan)
               </h2>
               <p className="mt-0.5 text-xs text-zinc-800">
-                Ditemukan {selisihImport.length} angka berbeda antara <strong>Form Penilaian</strong> dan sheet Ekspose. Seluruh perhitungan memakai Form Penilaian.
+                Ditemukan {selisihImport.length} angka berbeda antara <strong>Form Penilaian</strong> dan sheet Ekspose. Form Penilaian menjadi acuan impor wawancara. Perhitungan mengikuti nilai yang tersimpan saat ini.
               </p>
             </div>
           </div>

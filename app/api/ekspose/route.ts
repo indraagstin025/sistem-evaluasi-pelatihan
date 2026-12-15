@@ -262,7 +262,8 @@ export async function GET(request: Request) {
         evidenceSummary: {
           totalPeserta: mapped.length,
           sudahUnggah: evidenceMeta.sudahUnggah,
-          belumUnggah: Math.max(0, mapped.length - evidenceMeta.sudahUnggah),
+          jumlahSimulasi: evidenceMeta.jumlahSimulasi,
+          belumUnggah: evidenceMeta.belumUnggah,
           menengahSudah: evidenceMeta.menengahSudah,
           panjangSudah: evidenceMeta.panjangSudah,
         },

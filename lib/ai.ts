@@ -35,6 +35,8 @@ export interface SelisihAgregatSummary {
   totalBerpasangan: number;
   rataSurveiL: number | null;
   rataWawancaraM: number | null;
+  rataSurveiPasangan: number | null;
+  rataWawancaraPasangan: number | null;
   rataSelisih: number | null; // M - L
   surveiJauhLebihTinggi: number; // L - M > 15
   wawancaraJauhLebihTinggi: number; // M - L > 15
@@ -45,6 +47,7 @@ export interface SelisihAgregatSummary {
 
 export interface EvidenceAgregatSummary {
   totalPeserta: number;
+  jumlahSimulasi: number;
   sudahUnggah: number;
   belumUnggah: number;
   menengahSudah: number;
@@ -67,47 +70,27 @@ export interface KesimpulanContext {
   topTemaWawancaraJumlah?: number | null;
 }
 
-function ringkasRentangDominan(dataA: number[], dataB: number[]) {
-  const labels = ['0%', '1-25%', '26-50%', '51-75%', '76-100%'];
-  let bestIdx = 4;
-  let bestTotal = -1;
-  for (let i = 0; i < 5; i++) {
-    const sum = (dataA[i] ?? 0) + (dataB[i] ?? 0);
-    if (sum >= bestTotal) {
-      bestTotal = sum;
-      bestIdx = i;
-    }
-  }
+// Seri dan rentang diikat ke indeks rekap oleh aplikasi.
+export function faktaGrafik(g: RekapGrafikData) {
+  const [a, b] = /menengah/i.test(g.labelA)
+    ? ['jangka menengah', 'jangka panjang'] : ['survei', 'wawancara'];
+  const baris = (i: number, label: string) =>
+    `${label} — ${a} ${g.dataA[i]} peserta, ${b} ${g.dataB[i]} peserta.`;
+  const tambahan = [1, 0].filter(i => g.dataA[i] || g.dataB[i])
+    .map(i => baris(i, i ? '1–25' : '0'));
   return {
-    idx: bestIdx,
-    label: labels[bestIdx],
-    a: dataA[bestIdx] ?? 0,
-    b: dataB[bestIdx] ?? 0,
+    poin2: baris(4, 'Rentang optimal (76–100)'),
+    poin3: baris(3, 'Rentang “Dominan” (51–75)'),
+    poin4: [baris(2, 'Rentang rendah (26–50)'), ...tambahan].join(' '),
   };
 }
 
-/**
- * RUMUS PEMBAHASAN TEMPLAT BAKU RESMI (KP-05 & PPTX BPSDM)
- * Menghasilkan butir pembahasan yang 100% cocok dengan angka rekapitulasi data
- * dan tata bahasa resmi dari slide presentasi evaluasi pasca pelatihan.
- */
 export function generatePembahasanTemplate(
   grafikKey: string,
   rekap?: RekapGrafikData,
   kesimpulanCtx?: KesimpulanContext
 ): PembahasanItem {
-  const dataA = rekap?.dataA || [0, 0, 0, 0, 0];
-  const dataB = rekap?.dataB || [0, 0, 0, 0, 0];
-  const a0 = dataA[0] ?? 0;
-  const a1 = dataA[1] ?? 0;
-  const a2 = dataA[2] ?? 0;
-  const a3 = dataA[3] ?? 0;
-  const a4 = dataA[4] ?? 0;
-  const b2 = dataB[2] ?? 0;
-  const b3 = dataB[3] ?? 0;
-  const b4 = dataB[4] ?? 0;
-  const dom = ringkasRentangDominan(dataA, dataB);
-
+  const angka = (n: number | null) => n === null ? '—' : n.toFixed(2).replace('.', ',');
   let poin1 = '';
   let poin2 = '';
   let poin3 = '';
@@ -129,49 +112,19 @@ export function generatePembahasanTemplate(
 
   switch (grafikKey) {
     case 'grafik1':
-      // Slide 5 PPT: Perbandingan Capaian Jangka Menengah dengan Jangka Panjang (Hasil wawancara)
-      judul = 'Perbandingan Capaian Jangka Menengah dengan Jangka Panjang (Hasil wawancara)';
-      poin1 = `Distribusi capaian Rencana Aksi jangka menengah dan jangka panjang berdasarkan hasil wawancara.`;
-      poin2 = `Sebanyak ${a4} orang mencapai capaian jangka menengah di atas 75%, sedangkan pada jangka panjang tercatat ${b4} orang.`;
-      poin3 = `Selain itu, ${a3} orang berada pada kategori 51–75% untuk jangka menengah, dan ${a2 + a1 + a0} orang berada pada rentang <= 50%.`;
-      poin4 = `Secara keseluruhan, ringkasan ini dihitung langsung dari data valid yang tersimpan di database.`;
-      break;
-
     case 'grafik2':
-      // Slide 6 PPT: Target Aksi Perubahan Dalam Jangka Panjang Tercapai
-      judul = 'Target Aksi Perubahan Dalam Jangka Panjang Tercapai';
-      poin1 = `Perbandingan capaian target aksi perubahan jangka panjang antara hasil survei dan hasil wawancara.`;
-      poin2 = `Di rentang 76-100%: Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
-      poin3 = `Di rentang 51-75%: Hasil survei (${a3} orang) dibanding hasil wawancara (${b3} orang).`;
-      poin4 = `Di rentang 26-50%: Hasil survei (${a2} orang) dibanding hasil wawancara (${b2} orang). Di rentang 1-25%: tercatat ${a1} orang pada survei dan ${dataB[1] ?? 0} orang pada wawancara.`;
-      break;
-
     case 'grafik3':
-      // Slide 7 PPT: Seluruh Tujuan Aksi Perubahan Dapat Tercapai
-      judul = 'Seluruh Tujuan Aksi Perubahan Dapat Tercapai';
-      poin1 = `Sebaran pencapaian seluruh tujuan aksi perubahan antara hasil survei dan wawancara.`;
-      poin2 = `Rentang Dominan (${dom.label}): Hasil survei (${dom.a} orang) dibanding hasil wawancara (${dom.b} orang).`;
-      poin3 = `Rentang Optimal (76-100%): Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
-      poin4 = `Rentang Menengah & Rendah: Pada 51-75% tercatat ${a3} survei dan ${b3} wawancara; pada 26-50% tercatat ${a2} survei dan ${b2} wawancara.`;
-      break;
-
     case 'grafik4':
-      // Slide 8 PPT: Manfaat Aksi Perubahan
-      judul = 'Manfaat Aksi Perubahan';
-      poin1 = `Penilaian terhadap manfaat aksi perubahan antara hasil survei dan wawancara.`;
-      poin2 = `Rentang Optimal (76-100%): Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
-      poin3 = `Rentang Dominan (${dom.label}): Hasil survei (${dom.a} orang) dibanding hasil wawancara (${dom.b} orang).`;
-      poin4 = `Rentang Menengah & Rendah: Pada 51-75% tercatat ${a3} survei dan ${b3} wawancara; pada 26-50% tercatat ${a2} survei dan ${b2} wawancara.`;
+    case 'grafik5': {
+      if (!rekap) throw new Error('Rekap belum tersedia');
+      const puncak = (d: number[]) => {
+        const max = Math.max(...d);
+        return max ? ['0', '1–25', '26–50', '51–75', '76–100'].filter((_, i) => d[i] === max).join(' dan ') : 'belum ada nilai';
+      };
+      poin1 = `Konsentrasi penilaian berdasarkan frekuensi tertinggi untuk ${rekap.labelA.toLowerCase()} pada ${puncak(rekap.dataA)} dan ${rekap.labelB.toLowerCase()} pada ${puncak(rekap.dataB)}.`;
+      ({ poin2, poin3, poin4 } = faktaGrafik(rekap));
       break;
-
-    case 'grafik5':
-      // Slide 9 PPT: Nilai Keseluruhan
-      judul = 'Nilai Keseluruhan';
-      poin1 = `Rekapitulasi nilai keseluruhan antara rata-rata survei (L) dan wawancara (M).`;
-      poin2 = `Rentang Dominan (${dom.label}): Hasil wawancara (${dom.b} orang) dibanding hasil survei (${dom.a} orang).`;
-      poin3 = `Rentang Optimal (76-100%): Hasil survei (${a4} orang) dibanding hasil wawancara (${b4} orang).`;
-      poin4 = `Rentang Menengah & Rendah: Pada 51-75% tercatat ${a3} survei dan ${b3} wawancara; pada 26-50% tercatat ${a2} survei dan ${b2} wawancara.`;
-      break;
+    }
 
     case 'kesimpulan':
     default: {
@@ -187,17 +140,17 @@ export function generatePembahasanTemplate(
         const ev = kesimpulanCtx.evidenceStats;
         const evSuffix =
           ev && ev.totalPeserta > 0
-            ? ` Kelengkapan unggah dokumen evidence tercatat sebanyak ${ev.sudahUnggah} dari ${ev.totalPeserta} peserta (${ev.belumUnggah} belum mengunggah).`
+            ? ` Dokumen tanpa penanda simulasi ${ev.sudahUnggah}, simulasi ${ev.jumlahSimulasi}, tanpa dokumen ${ev.belumUnggah}.`
             : '';
 
         poin1 = g5
-          ? `Dari total ${total} peserta yang dievaluasi, capaian keseluruhan rentang optimal (76–100%) tercatat sebanyak ${optWaw} peserta pada penilaian wawancara dan ${optSurvei} peserta pada hasil survei.${evSuffix}`
+          ? `Dari ${total} peserta terdaftar, capaian keseluruhan rentang optimal (76–100%) tercatat sebanyak ${optWaw} peserta pada penilaian wawancara dan ${optSurvei} peserta pada hasil survei.${evSuffix}`
           : `Evaluasi pasca pelatihan telah mencakup ${total} peserta terdaftar berdasarkan data survei dan wawancara yang tersimpan di sistem.${evSuffix}`;
 
         if (sel) {
-          const avgLStr = sel.rataSurveiL !== null ? sel.rataSurveiL.toFixed(1) : '-';
-          const avgMStr = sel.rataWawancaraM !== null ? sel.rataWawancaraM.toFixed(1) : '-';
-          poin2 = `Perbandingan rata-rata survei (${avgLStr}) terhadap wawancara (${avgMStr}) menunjukkan ${sel.surveiJauhLebihTinggi} peserta memiliki skor survei jauh lebih tinggi dari wawancara (selisih > 15 poin), ${sel.skorWawancaraRendah} peserta berada pada skor wawancara rendah (< 51), dan ${sel.wawancaraKosong} peserta belum memiliki nilai wawancara.`;
+          poin2 = sel.totalBerpasangan
+            ? `Pada ${sel.totalBerpasangan} pasangan, rata-rata survei ${angka(sel.rataSurveiPasangan)}, wawancara ${angka(sel.rataWawancaraPasangan)}, dan selisih wawancara dikurangi survei ${angka(sel.rataSelisih)} poin. Sebanyak ${sel.selaras} pasangan berada dalam batas ±15 poin yang digunakan aplikasi.`
+            : 'Belum ada peserta dengan nilai survei dan wawancara lengkap untuk dibandingkan.';
         } else {
           poin2 = `Masih terdapat perbedaan sebaran capaian antara persepsi survei alumni dan hasil verifikasi wawancara evaluator yang perlu ditindaklanjuti secara terukur.`;
         }
@@ -221,7 +174,7 @@ export function generatePembahasanTemplate(
             ? `Tindak lanjuti temuan dominan catatan evaluator terkait "${temaWaw}" (${temaWawJml ?? 0} catatan) melalui koordinasi lintas unit kerja dan dukungan sumber daya operasional.`
             : `Perkuat dukungan instansi asal terkait ketersediaan SDM, sarana aplikasi, dan keberlanjutan penugasan pasca-mutasi agar aksi perubahan tetap berjalan.`;
 
-        const rek3 = `Dokumentasikan praktik baik dari ${optWaw} peserta berkinerja optimal (rentang 76–100%) sebagai bahan pembelajaran dan referensi replikasi bagi angkatan pelatihan berikutnya.`;
+        const rek3 = !optWaw ? 'Tinjau kembali hambatan capaian bersama evaluator dan alumni.' : `Dokumentasikan praktik baik dari ${optWaw} peserta berkinerja optimal (rentang 76–100%) sebagai bahan pembelajaran dan referensi replikasi bagi angkatan pelatihan berikutnya.`;
 
         poin4 = `${rek2}\n${rek3}`;
       } else {
@@ -310,71 +263,20 @@ export function resolveGeminiModelOrder(configuredModel?: string): string[] {
 }
 
 /**
- * PENGAMAN ANGKA (NUMBER SAFEGUARD - URD Bab 7.2)
- * Memeriksa apakah teks yang dihasilkan AI memuat 4 poin substantif,
- * 4 angka kunci (rentang 76-100 & 51-75 untuk dataA dan dataB),
- * serta tidak mengklaim jumlah orang melebihi total responden valid.
+ * Poin faktual harus sama dengan kalimat dari rekap, termasuk seri dan rentang.
+ * Poin interpretasi AI tidak boleh menambahkan angka atau status.
  */
-export function verifikasiHasilAI(
-  teks: string,
-  rekap: RekapGrafikData,
-  maxAllowedTotal?: number
-): boolean {
-  if (!teks || typeof teks !== 'string') return false;
-  if (/(lorem ipsum|placeholder|\bTODO\b|\bN\/A\b)/i.test(teks)) return false;
-
-  const sections = teks.includes('• ')
-    ? teks
-        .split(/\r?\n(?=• )/)
-        .map((s) => s.replace(/^•\s*/, '').trim())
-    : teks
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-  if (sections.length !== 4 || sections.some((s) => s.length < 10)) {
-    return false;
+export function verifikasiHasilAI(teks: string, rekap: RekapGrafikData, maxAllowedTotal?: number): boolean {
+  if (!teks || typeof teks !== 'string' || PII_LEAK_RE.test(teks) || OVERPROMISE_RE.test(teks)) return false;
+  if (/lorem ipsum|placeholder|\bTODO\b|\bN\/A\b/i.test(teks)) return false;
+  for (const [d, total] of [[rekap.dataA, rekap.totalA], [rekap.dataB, rekap.totalB]] as const) {
+    if (d.length !== 5 || d.some(n => !Number.isInteger(n) || n < 0) ||
+        d.reduce((sum, n) => sum + n, 0) !== total || total > (maxAllowedTotal ?? Infinity)) return false;
   }
-
-  const checkKeyNumber = (val: number): boolean => {
-    if (val === 0) {
-      return /\b0\b|tidak ada|nihil|nol/i.test(teks);
-    }
-    return new RegExp(`\\b${val}\\b`).test(teks);
-  };
-
-  const optA = rekap.dataA[4] ?? 0;
-  const optB = rekap.dataB[4] ?? 0;
-  const domA = rekap.dataA[3] ?? 0;
-  const domB = rekap.dataB[3] ?? 0;
-
-  if (!checkKeyNumber(optA) || !checkKeyNumber(optB) || !checkKeyNumber(domA) || !checkKeyNumber(domB)) {
-    return false;
-  }
-
-  const maxTotal = Math.max(
-    rekap.totalA ?? 0,
-    rekap.totalB ?? 0,
-    typeof maxAllowedTotal === 'number' ? maxAllowedTotal : 0
-  );
-  if (maxTotal > 0) {
-    const countPattern =
-      /(?:^|[^\d.,\-–%])\b(\d+)\s+(?:orang|peserta|responden|alumni)\b/gi;
-    const contextIgnorePattern =
-      /\b(?:tahun|angkatan|periode|skala|skor|nilai|rentang|kategori|bab|slide|grafik|pkp)\s*$/i;
-
-    for (const match of Array.from(teks.matchAll(countPattern))) {
-      const fullIndex = match.index ?? 0;
-      const before = teks.slice(Math.max(0, fullIndex - 24), fullIndex);
-      if (contextIgnorePattern.test(before)) continue;
-      const num = Number(match[1]);
-      if (!Number.isNaN(num) && num > maxTotal) {
-        return false;
-      }
-    }
-  }
-
-  return true;
+  const p = teks.split(/\r?\n/).map(line => line.replace(/^•\s*/, '').trim());
+  const f = faktaGrafik(rekap);
+  return p.length === 4 && p[0].length >= 10 && p[0].length <= 220 &&
+    !/\d|konfirmasi|persen/i.test(p[0]) && p[1] === f.poin2 && p[2] === f.poin3 && p[3] === f.poin4;
 }
 
 const OVERPROMISE_RE =
@@ -503,87 +405,6 @@ export function verifikasiKesimpulanAI(
   return true;
 }
 
-const TECHNICAL_JARGON_RE =
-  /\b(?:batch\s*2|l\s*>\s*m|m\s*-\s*l|rataSurveiL|rataWawancaraM)\b/i;
-
-/**
- * Verifikasi kalimat `catatanKonfirmasi` hasil AI agar cocok dengan angka aktual
- * di ringkasan konfirmasi database, tanpa halusinasi dan tanpa kebocoran PII.
- */
-export function verifikasiCatatanKonfirmasiAI(
-  text: string,
-  konfirmasiSummary?: string
-): boolean {
-  const clean = String(text || '').trim();
-  if (clean.length < 20 || clean.length > 520) return false;
-  if (/(lorem ipsum|placeholder|\bTODO\b|\bN\/A\b)/i.test(clean)) return false;
-  if (OVERPROMISE_RE.test(clean) || PII_LEAK_RE.test(clean)) return false;
-
-  if (konfirmasiSummary) {
-    const totalMatch = /Total\s+(\d+)\s+peserta/i.exec(konfirmasiSummary);
-    const maxTotal = totalMatch ? Number(totalMatch[1]) : 0;
-    const countMatches = Array.from(
-      konfirmasiSummary.matchAll(/YA\s+(\d+)\s+peserta,\s*TIDAK\s+(\d+)\s+peserta,\s*Belum Konfirmasi\s+(\d+)\s+peserta/gi)
-    );
-    for (const m of countMatches) {
-      const ya = Number(m[1]);
-      const tidak = Number(m[2]);
-      const belum = Number(m[3]);
-      if (ya > 0 && !new RegExp(`\\b${ya}\\b`).test(clean)) return false;
-      if (tidak > 0 && !new RegExp(`\\b${tidak}\\b`).test(clean)) return false;
-      if (belum > 0 && !new RegExp(`\\b${belum}\\b`).test(clean)) return false;
-    }
-    if (maxTotal > 0) {
-      for (const m of Array.from(clean.matchAll(/\b(\d+)\s+(?:orang|peserta)\b/gi))) {
-        const num = Number(m[1]);
-        if (!Number.isNaN(num) && num > maxTotal) return false;
-      }
-    }
-  }
-  return true;
-}
-
-/**
- * Verifikasi kalimat `ringkasanKonteks` hasil AI pada Slide 6 agar memakai bahasa yang mudah dimengerti
- * (tanpa kode teknis L/M atau Batch 2) dan tetap tertambat pada angka aktual kegiatan.
- */
-export function verifikasiRingkasanKonteksAI(
-  text: string,
-  kesimpulanCtx?: KesimpulanContext
-): boolean {
-  const clean = String(text || '').trim();
-  if (clean.length < 30 || clean.length > 560) return false;
-  if (/(lorem ipsum|placeholder|\bTODO\b|\bN\/A\b)/i.test(clean)) return false;
-  if (OVERPROMISE_RE.test(clean) || PII_LEAK_RE.test(clean)) return false;
-  if (TECHNICAL_JARGON_RE.test(clean)) return false;
-
-  const totalPeserta = kesimpulanCtx?.totalPeserta;
-  if (typeof totalPeserta === 'number' && totalPeserta > 0) {
-    const anchors = new Set<number>([totalPeserta]);
-    const sel = kesimpulanCtx?.selisihStats;
-    if (sel) {
-      if (sel.surveiJauhLebihTinggi > 0) anchors.add(sel.surveiJauhLebihTinggi);
-      if (sel.skorWawancaraRendah > 0) anchors.add(sel.skorWawancaraRendah);
-    }
-    const ev = kesimpulanCtx?.evidenceStats;
-    if (ev && ev.sudahUnggah > 0) anchors.add(ev.sudahUnggah);
-
-    let matchedAnchors = 0;
-    for (const n of Array.from(anchors)) {
-      if (new RegExp(`\\b${n}\\b`).test(clean)) matchedAnchors += 1;
-    }
-    if (matchedAnchors < Math.min(2, anchors.size)) {
-      return false;
-    }
-
-    for (const m of Array.from(clean.matchAll(/\b(\d+)\s+(?:orang|peserta)\b/gi))) {
-      const num = Number(m[1]);
-      if (!Number.isNaN(num) && num > totalPeserta) return false;
-    }
-  }
-  return true;
-}
-
 /**
  * Helper tahan banting untuk mem-parsing respons JSON dari model Google Gemini.
  * Menangani markdown code fences (```json ... ```), objek terbungkus array, dan teks pengantar
@@ -651,10 +472,7 @@ async function requestAiPembahasan(
   judul: string,
   config: AiProviderConfig,
   validate?: (teksLengkap: string) => boolean,
-  extraValidators?: {
-    validateCatatanKonfirmasi?: (text: string) => boolean;
-    validateRingkasanKonteks?: (text: string) => boolean;
-  }
+  fakta?: Partial<Pick<PembahasanItem, 'poin1' | 'poin2' | 'poin3' | 'poin4'>>
 ): Promise<RawAiAttemptResult> {
   const safePrompt = sanitizeAiPromptText(prompt);
   const timeoutMs =
@@ -663,6 +481,9 @@ async function requestAiPembahasan(
       : GEMINI_REQUEST_TIMEOUT_MS;
 
   const formatResult = (parsed: any): PembahasanItem | null => {
+    // Data rekap selalu mengalahkan properti tambahan dari model.
+    parsed = { ...parsed, ...fakta };
+    if (grafikKey === 'kesimpulan' && /\d|persen/i.test([parsed.poin3, parsed.poin4].join(' '))) return null;
     if (!parsed?.poin1 || !parsed?.poin2 || !parsed?.poin3 || !parsed?.poin4) {
       return null;
     }
@@ -678,21 +499,8 @@ async function requestAiPembahasan(
       return null;
     }
 
-    const rawKonfirmasi = cleanAiPointText(parsed.catatanKonfirmasi);
-    const catatanKonfirmasi =
-      rawKonfirmasi &&
-      (!extraValidators?.validateCatatanKonfirmasi ||
-        extraValidators.validateCatatanKonfirmasi(rawKonfirmasi))
-        ? rawKonfirmasi
-        : null;
-
-    const rawKonteks = cleanAiPointText(parsed.ringkasanKonteks);
-    const ringkasanKonteks =
-      rawKonteks &&
-      (!extraValidators?.validateRingkasanKonteks ||
-        extraValidators.validateRingkasanKonteks(rawKonteks))
-        ? rawKonteks
-        : null;
+    const catatanKonfirmasi = null;
+    const ringkasanKonteks = null;
 
     return {
       grafikKey,
@@ -794,6 +602,9 @@ export async function buatPembahasanGrafikWithMeta(
     geminiModel: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
   };
 
+  if (rekap && !rekap.totalA && !rekap.totalB) {
+    return { item: generatePembahasanTemplate(grafikKey, rekap), modelUsed:null, rateLimited:false };
+  }
   if (!config.geminiApiKey || config.geminiApiKey.trim() === '') {
     return {
       item: generatePembahasanTemplate(grafikKey, rekap, kesimpulanCtx),
@@ -814,21 +625,12 @@ export async function buatPembahasanGrafikWithMeta(
           .join('\n')
       : 'Ringkasan data terlampir pada database aktif.';
 
-    const totalPesertaLabel =
-      typeof kesimpulanCtx?.totalPeserta === 'number' && kesimpulanCtx.totalPeserta > 0
-        ? ` — wajib cantumkan angka total ${kesimpulanCtx.totalPeserta} peserta`
-        : '';
-
     const selisihContextBlock = kesimpulanCtx?.extraSelisihSummary
       ? `\nPola Selisih Survei (L) vs Wawancara (M) (Agregat Anonim):\n${kesimpulanCtx.extraSelisihSummary}\n`
       : '';
 
     const surveyContextBlock = kesimpulanCtx?.extraSurveySummary
       ? `\nRingkasan Hasil Survei Keseluruhan (Alumni vs Atasan):\n${kesimpulanCtx.extraSurveySummary}\n`
-      : '';
-
-    const konfirmasiContextBlock = kesimpulanCtx?.extraKonfirmasiSummary
-      ? `\nRekapitulasi Status Konfirmasi Wawancara 5 Kriteria (Data Aktual Database):\n${kesimpulanCtx.extraKonfirmasiSummary}\n`
       : '';
 
     const evidenceContextBlock = kesimpulanCtx?.extraEvidenceSummary
@@ -841,44 +643,19 @@ export async function buatPembahasanGrafikWithMeta(
 
     const promptKesimpulan = `Anda adalah analis evaluasi pasca pelatihan di BPSDM Provinsi Jawa Barat.
 Berikut adalah data rekapitulasi agregat anonim dari ${kesimpulanCtx?.totalPeserta ?? 'seluruh'} peserta terdaftar:
-${ringkasanTeks}${selisihContextBlock}${surveyContextBlock}${konfirmasiContextBlock}${evidenceContextBlock}${temaTerbukaBlock}
+${ringkasanTeks}${selisihContextBlock}${surveyContextBlock}${evidenceContextBlock}${temaTerbukaBlock}
 
 ATURAN WAJIB:
 - Seluruh angka yang disebut WAJIB persis sama dengan data di atas (jangan mengarang angka di luar data dan jangan menyebut nama/NIP).
 - DILARANG membuat janji hasil pasti (jangan pakai frasa "pasti meningkat", "dijamin berhasil", "dipastikan optimal", "menjamin kenaikan", atau "tercapai 100%"). Gunakan bahasa rekomendasi kebijakan yang realistis dan berbasis bukti.
 
-Susunlah narasi resmi Slide 6 (Kesimpulan & Rekomendasi):
-- "poin1": Paragraf kesimpulan umum tentang capaian implementasi aksi perubahan peserta berdasarkan distribusi grafik survei, wawancara, dan kelengkapan unggah dokumen evidence aktual${totalPesertaLabel}.
-- "poin2": Paragraf analisis kesenjangan antara Survei (L) dan Wawancara (M) (merujuk jumlah selisih besar, skor wawancara rendah/kosong, dinamika mutasi, serta status konfirmasi wawancara aktual).
-- "poin3": Rekomendasi tindak lanjut 1 yang konkret bagi kelompok prioritas (peserta dengan selisih L vs M tinggi, skor wawancara < 51, belum mengunggah evidence, atau status konfirmasi belum tuntas), tanpa nomor di awal kalimat.
-- "poin4": Dua rekomendasi tindak lanjut tambahan yang dipisahkan tepat oleh satu baris baru (\\n) tanpa nomor urut di awal kalimat:
-  Baris 1: Rekomendasi penanganan kendala dominan lapangan (merujuk tema kendala/catatan wawancara bila tersedia).
-  Baris 2: Rekomendasi penguatan keberlanjutan, pendampingan pasca-mutasi, atau replikasi bagi kelompok capaian optimal (76–100%).
-- "catatanKonfirmasi": 1 kalimat bahasa Indonesia yang natural dan mudah dimengerti merangkum status konfirmasi wawancara aktual (jumlah YA, TIDAK, dan Belum Konfirmasi dari total peserta, tanpa perhitungan persentase).
-- "ringkasanKonteks": 1–2 kalimat bahasa Indonesia sehari-hari yang mudah dipahami pembaca awam menjelaskan dasar penyusunan rekomendasi (bandingkan rata-rata survei mandiri dan hasil wawancara, sebutkan jumlah peserta yang berbeda jauh, jumlah skor wawancara di bawah 51, kelengkapan unggah dokumen bukti, serta jumlah tema kendala/catatan evaluator yang dipakai). DILARANG memakai kode teknis seperti "L", "M", "L > M", "M - L", atau "Batch 2".
-
-Format balasan wajib JSON:
-{
-  "poin1": "...",
-  "poin2": "...",
-  "poin3": "...",
-  "poin4": "...",
-  "catatanKonfirmasi": "...",
-  "ringkasanKonteks": "..."
-}`;
-
+Susun rekomendasi singkat dan spesifik berdasarkan data yang tersedia. Hindari klaim angka, persentase, identitas atau status konfirmasi. Jangan menduga penyebab perbedaan nilai.
+Jawab hanya JSON {"poin3":"Satu langkah verifikasi untuk kelompok prioritas","poin4":"Satu langkah pendampingan\\nSatu langkah tindak lanjut"}. Setiap langkah maksimal 150 karakter.`;
+    const fakta = generatePembahasanTemplate('kesimpulan', undefined, kesimpulanCtx);
     const aiAttempt = await requestAiPembahasan(
-      promptKesimpulan,
-      'kesimpulan',
-      'Kesimpulan dan Rekomendasi',
-      config,
-      (teksLengkap) => verifikasiKesimpulanAI(teksLengkap, kesimpulanCtx),
-      {
-        validateCatatanKonfirmasi: (text) =>
-          verifikasiCatatanKonfirmasiAI(text, kesimpulanCtx?.extraKonfirmasiSummary),
-        validateRingkasanKonteks: (text) =>
-          verifikasiRingkasanKonteksAI(text, kesimpulanCtx),
-      }
+      promptKesimpulan, 'kesimpulan', fakta.judul, config,
+      teks => verifikasiKesimpulanAI(teks, kesimpulanCtx),
+      { poin1: fakta.poin1, poin2: fakta.poin2 }
     );
     return {
       item: aiAttempt.item || generatePembahasanTemplate('kesimpulan', undefined, kesimpulanCtx),
@@ -898,56 +675,14 @@ Format balasan wajib JSON:
     };
   }
 
-  const konfirmasiBlock = konfirmasiSummary
-    ? `\nCatatan Data Status Konfirmasi Wawancara Terkait (Data Aktual Database):\n${konfirmasiSummary}\n(Jangan mengarang angka di luar data di atas.)\n`
-    : '';
-
-  const promptGrafik = `Anda adalah analis evaluasi pasca pelatihan di BPSDM Provinsi Jawa Barat.
-Tugas Anda adalah menulis narasi Pembahasan 4 poin gaya slide ekspose resmi untuk grafik berikut:
-
-Judul: "${rekap.judul}"
-Data ${rekap.labelA}: [Rentang 0: ${rekap.dataA[0]}, Rentang 1-25: ${rekap.dataA[1]}, Rentang 26-50: ${rekap.dataA[2]}, Rentang 51-75: ${rekap.dataA[3]}, Rentang 76-100: ${rekap.dataA[4]}]
-Data ${rekap.labelB}: [Rentang 0: ${rekap.dataB[0]}, Rentang 1-25: ${rekap.dataB[1]}, Rentang 26-50: ${rekap.dataB[2]}, Rentang 51-75: ${rekap.dataB[3]}, Rentang 76-100: ${rekap.dataB[4]}]
-${konfirmasiBlock}
-Wajib susun tepat 4 poin berurutan dan akurat:
-Poin 1: Konsentrasi penilaian secara umum.
-Poin 2: Rentang Optimal (76-100) — wajib sebutkan angka ${rekap.dataA[4]} dan ${rekap.dataB[4]}.
-Poin 3: Rentang Dominan (51-75) — wajib sebutkan angka ${rekap.dataA[3]} dan ${rekap.dataB[3]}.
-Poin 4: Rentang Rendah (26-50)${konfirmasiSummary ? ' disertai ringkasan singkat status konfirmasi wawancara aktual di atas (tanpa mengarang angka)' : ''}.${
-    konfirmasiSummary
-      ? '\nTambahkan juga field "catatanKonfirmasi": 1 kalimat bahasa Indonesia yang natural dan mudah dimengerti merangkum angka aktual YA, TIDAK, dan Belum Konfirmasi dari data konfirmasi di atas (tanpa perhitungan persentase dan tanpa mengarang angka).'
-      : ''
-  }
-
-Format balasan wajib JSON:
-{
-  "poin1": "...",
-  "poin2": "...",
-  "poin3": "...",
-  "poin4": "..."${konfirmasiSummary ? ',\n  "catatanKonfirmasi": "..."' : ''}
-}`;
-
-  const konfirmasiTotalMatch = konfirmasiSummary
-    ? /Total\s+(\d+)\s+peserta/i.exec(konfirmasiSummary)
-    : null;
-  const maxAllowedForGrafik = Math.max(
-    rekap.totalA ?? 0,
-    rekap.totalB ?? 0,
-    konfirmasiTotalMatch ? Number(konfirmasiTotalMatch[1]) : 0
-  );
-
+  const promptGrafik = `Tuliskan satu kalimat singkat berbahasa Indonesia tentang konsentrasi penilaian pada grafik "${rekap.judul}".
+Rentang berurutan adalah 0, 1–25, 26–50, 51–75, 76–100.
+${rekap.labelA} = ${JSON.stringify(rekap.dataA)}
+${rekap.labelB} = ${JSON.stringify(rekap.dataB)}
+Hanya interpretasi kualitatif, tanpa angka, persentase, dugaan penyebab atau status konfirmasi. Maksimal 200 karakter. Balas JSON {"poin1":"..."}. Poin faktual disusun oleh sistem.`;
   const aiAttempt = await requestAiPembahasan(
-    promptGrafik,
-    grafikKey,
-    rekap.judul,
-    config,
-    (teksLengkap) => verifikasiHasilAI(teksLengkap, rekap, maxAllowedForGrafik),
-    konfirmasiSummary
-      ? {
-          validateCatatanKonfirmasi: (text) =>
-            verifikasiCatatanKonfirmasiAI(text, konfirmasiSummary),
-        }
-      : undefined
+    promptGrafik, grafikKey, rekap.judul, config,
+    teks => verifikasiHasilAI(teks, rekap), faktaGrafik(rekap)
   );
   return {
     item: aiAttempt.item || generatePembahasanTemplate(grafikKey, rekap),
@@ -959,7 +694,7 @@ Format balasan wajib JSON:
 
 /**
  * GENERATOR PEMBAHASAN AI / FALLBACK TEMPLATE
- * Menggunakan Google Gemini API (GEMINI_API_KEY, default model deep-research-preview-04-2026)
+ * Menggunakan Google Gemini API (GEMINI_API_KEY, model sesuai konfigurasi)
  * dengan fallback internal sesama model Gemini bila terkena batas kuota.
  * Jika tidak ada kunci API atau verifikasi gagal, otomatis menggunakan templat resmi (KP-05).
  */

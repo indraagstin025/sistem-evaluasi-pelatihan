@@ -80,7 +80,7 @@ export default function KegiatanWorkflowChecklist({
       statusText:
         totalPeserta === 0
           ? 'Menunggu data peserta'
-          : `${totalProper}/${totalPeserta} unggah Proper · ${totalWawancaraSelesai}/${totalPeserta} wawancara selesai`,
+          : `${totalProper}/${totalPeserta} dokumen Proper termasuk simulasi · ${totalWawancaraSelesai}/${totalPeserta} wawancara selesai`,
       href: `/kegiatan/${kegiatanId}/pantau-wawancara`,
       cta: 'Pantau Progres',
     },

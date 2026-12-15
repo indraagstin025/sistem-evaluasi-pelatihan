@@ -1,8 +1,9 @@
+import { bacaRekapAktif, versiRekap } from '@/lib/rekap-aktif';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireSession } from '@/lib/auth';
 import { handleApiError } from '@/lib/api-error';
-import { buatPembahasanGrafik, generatePembahasanTemplate } from '@/lib/ai';
+import { buatPembahasanGrafik } from '@/lib/ai';
 import {
   buildKesimpulanContext,
   getAiDataReadiness,
@@ -35,47 +36,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, data: {} });
     }
 
-    const saved = await prisma.pembahasan.findMany({ where: { kegiatanId } });
-    const result: Record<string, any> = {};
-    const keys = PEMBAHASAN_KEYS;
-
-    const missingKeys = keys.filter((key) => !saved.some((s) => s.grafikKey === key));
-    const rekapMap = missingKeys.length > 0 ? await getRekapGrafikMap(kegiatanId) : null;
-    const initialKesimpulanCtx =
-      missingKeys.includes('kesimpulan') && rekapMap
-        ? await buildKesimpulanContext(kegiatanId, { totalPeserta, rekapMap })
-        : undefined;
-
-    await Promise.all(
-      keys.map(async (key) => {
-        const exist = saved.find((s) => s.grafikKey === key);
-        if (exist) {
-          result[key] = exist;
-          return;
-        }
-        const rekap = rekapMap ? (rekapMap as any)[key] : undefined;
-        const initial = generatePembahasanTemplate(
-          key,
-          rekap,
-          key === 'kesimpulan' ? initialKesimpulanCtx : undefined
-        );
-        const created = await prisma.pembahasan.create({
-          data: {
-            kegiatanId,
-            grafikKey: key,
-            judul: initial.judul,
-            poin1: initial.poin1,
-            poin2: initial.poin2,
-            poin3: initial.poin3,
-            poin4: initial.poin4,
-            teksLengkap: initial.teksLengkap,
-            sumber: 'template',
-          },
-        });
-        result[key] = created;
-      })
-    );
-
+    const { data: result } = await bacaRekapAktif(kegiatanId);
     return NextResponse.json({ success: true, data: result });
   } catch (error: unknown) {
     return handleApiError(error, 'GET /api/ai/pembahasan', 'Gagal memuat pembahasan AI.');
@@ -151,6 +112,7 @@ export async function POST(request: Request) {
         slideKonfirmasiSummary
       );
       const payload = {
+        versiRekap: versiRekap(key, rekap, konfirmasiMap, kesimpulanCtx),
         judul: hasil.judul,
         poin1: hasil.poin1,
         poin2: hasil.poin2,
@@ -201,6 +163,15 @@ export async function PUT(request: Request) {
       );
     }
 
+    if (!PEMBAHASAN_KEYS.some(k => k === grafikKey) ||
+        ![poin1, poin2, poin3, poin4].every(p => typeof p === 'string' && p.trim())) {
+      return NextResponse.json({success:false,error:'Lengkapi keempat poin pembahasan.'}, {status:400});
+    }
+    const { data } = await bacaRekapAktif(kegiatanId);
+    const versi = data[grafikKey].versiRekap;
+    if (body.versiRekap !== versi) {
+      return NextResponse.json({success:false,error:'Rekap berubah sejak slide dibuka. Muat ulang dan periksa pembahasan.'}, {status:409});
+    }
     const teksLengkap = [
       `1. ${poin1 || ''}`,
       `2. ${poin2 || ''}`,
@@ -217,17 +188,19 @@ export async function PUT(request: Request) {
         poin4: poin4 || '',
         teksLengkap,
         sumber: 'manual',
+        versiRekap: versi, catatanKonfirmasi: null, ringkasanKonteks: null,
       },
       create: {
         kegiatanId,
         grafikKey,
-        judul: body.judul || `Grafik ${grafikKey}`,
+        judul: data[grafikKey].judul,
         poin1: poin1 || '',
         poin2: poin2 || '',
         poin3: poin3 || '',
         poin4: poin4 || '',
         teksLengkap,
         sumber: 'manual',
+        versiRekap: versi, catatanKonfirmasi: null, ringkasanKonteks: null,
       },
     });
 

@@ -25,7 +25,7 @@ export interface OpenTextResponseEntry {
 
 export interface HasilSurveyKegiatanSummary {
   totalPeserta: number;
-  mutasiJabatan: { berubah: number; tetap: number; tidakDiketahui: number };
+  mutasiJabatan: { jabatanSaja: number; instansiSaja: number; keduanya: number; berubah: number; tetap: number; tidakDiketahui: number };
   metodePelaksanaan: Array<{ metode: string; jumlah: number }>;
   instansiList: Array<{ instansi: string; jumlah: number }>;
   jumlahRespondenAlumni: number;
@@ -84,6 +84,7 @@ export async function getHasilSurveyKegiatan(
   });
 
   let berubah = 0;
+  let jabatanSaja = 0, instansiSaja = 0, keduanya = 0;
   let tetap = 0;
   let tidakDiketahui = 0;
   const metodeMap = new Map<string, number>();
@@ -112,11 +113,16 @@ export async function getHasilSurveyKegiatan(
     const iPel = normalisasiJabatanAtauInstansi(p.instansiPelatihan);
     const iNow = normalisasiJabatanAtauInstansi(p.instansi);
 
-    if ((jPel && jNow) || (iPel && iNow)) {
+    if (jPel && jNow && iPel && iNow) {
       const sameJab = !jPel || !jNow || jPel === jNow || jPel.includes(jNow) || jNow.includes(jPel);
       const sameInst = !iPel || !iNow || iPel === iNow || iPel.includes(iNow) || iNow.includes(iPel);
       if (sameJab && sameInst) tetap++;
-      else berubah++;
+      else {
+        berubah++;
+        if (!sameJab && !sameInst) keduanya++;
+        else if (!sameJab) jabatanSaja++;
+        else instansiSaja++;
+      }
     } else {
       tidakDiketahui++;
     }
@@ -217,7 +223,7 @@ export async function getHasilSurveyKegiatan(
 
   return {
     totalPeserta: pesertaList.length,
-    mutasiJabatan: { berubah, tetap, tidakDiketahui },
+    mutasiJabatan: { jabatanSaja, instansiSaja, keduanya, berubah, tetap, tidakDiketahui },
     metodePelaksanaan: Array.from(metodeMap.entries()).map(([metode, jumlah]) => ({
       metode,
       jumlah,
@@ -253,7 +259,7 @@ export function ringkasHasilSurveyUntukAi(summary: HasilSurveyKegiatanSummary): 
   };
 
   return [
-    `Mutasi jabatan: ${summary.mutasiJabatan.berubah} berubah, ${summary.mutasiJabatan.tetap} tetap.`,
+    `Indikasi perbedaan teks jabatan atau instansi (mutasi belum diverifikasi): ${summary.mutasiJabatan.berubah} berubah, ${summary.mutasiJabatan.tetap} tetap.`,
     `Perubahan Perilaku (30 butir): ${avgKelompok('PERILAKU')}`,
     `Produktivitas & Kontribusi: ${avgKelompok('HASIL_KONTRIBUSI')}`,
     `Keberlanjutan Aksi Perubahan: ${avgKelompok('HASIL_AKSI')}`,

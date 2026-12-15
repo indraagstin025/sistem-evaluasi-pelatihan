@@ -1,4 +1,5 @@
 'use client';
+import { dokumenSimulasi } from '@/lib/simulasi';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -394,9 +395,10 @@ export default function FormWawancaraPesertaPage({
               Informasi wawancara
             </h3>
             <p className="mt-0.5 text-xs text-zinc-600">
-              Penilai: <strong className="font-semibold text-zinc-950">{penilaiNama}</strong>. Data
-              Proper berasal dari unggahan peserta melalui tautan publik; milestone jangka menengah
-              dan jangka panjang tampil pada Kriteria 1 dan Kriteria 2 di bawah.
+              Penilai: <strong className="font-semibold text-zinc-950">{penilaiNama}</strong>.{' '}
+              {dokumenSimulasi(proper?.dokumenNama) || peserta.wawancara?.some((w: any) => w.sumber === 'Simulasi')
+                ? 'Data simulasi untuk demonstrasi. Jangan digunakan sebagai bukti penilaian peserta.'
+                : 'Periksa dokumen Proper dan konfirmasi langsung dengan peserta. Target jangka menengah dan panjang ditampilkan pada kriteria 1 dan 2.'}
             </p>
           </div>
 
@@ -410,7 +412,7 @@ export default function FormWawancaraPesertaPage({
               <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {proper.dokumenNama
-                  ? `Unduh Dokumen Proper (${proper.dokumenNama})`
+                  ? dokumenSimulasi(proper.dokumenNama) ? 'Unduh dokumen simulasi' : `Unduh Dokumen Proper (${proper.dokumenNama})`
                   : 'Unduh Dokumen Proper'}
               </span>
             </a>

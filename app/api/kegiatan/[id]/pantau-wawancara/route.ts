@@ -58,6 +58,7 @@ export async function GET(
               jangkaMenengahStatus: true,
               jangkaPanjangStatus: true,
               dokumenNama: true,
+              dokumenFileId: true,
               updatedAt: true,
             },
           },
@@ -101,7 +102,7 @@ export async function GET(
         rataSurveiL: p.hasil?.rataSurveiL ?? null,
         rataWawancaraM: p.hasil?.rataWawancaraM ?? null,
         totalForm: p.hasil?.totalForm ?? null,
-        hasProper: Boolean(p.inovasiProper),
+        hasProper: Boolean(p.inovasiProper?.dokumenFileId),
         properJudul: p.inovasiProper?.judulProper || p.judulAksiPerubahan || null,
         properDokumenNama: p.inovasiProper?.dokumenNama || null,
       };

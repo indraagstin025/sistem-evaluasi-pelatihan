@@ -415,14 +415,14 @@ export default function HasilSurveiPage({
         </div>
 
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-600">Mutasi jabatan peserta</p>
+          <p className="text-xs font-medium text-zinc-600">Perbandingan teks jabatan dan instansi</p>
           <p className="mt-1.5 text-2xl font-semibold text-zinc-950">
-            {summary.mutasiJabatan.berubah} peserta berubah jabatan · {summary.mutasiJabatan.tetap}{' '}
-            tetap
+            {summary.mutasiJabatan.berubah} berbeda · {summary.mutasiJabatan.tetap} sama
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Belum terdata: {summary.mutasiJabatan.tidakDiketahui} peserta
+          <p className="mt-1 text-xs text-zinc-600">
+            Jabatan saja {summary.mutasiJabatan.jabatanSaja} · Instansi saja {summary.mutasiJabatan.instansiSaja} · Keduanya {summary.mutasiJabatan.keduanya} · Data kurang lengkap {summary.mutasiJabatan.tidakDiketahui}
           </p>
+          <p className="mt-1 text-xs text-zinc-500">Perbedaan penulisan perlu diperiksa sebelum disimpulkan sebagai mutasi.</p>
         </div>
 
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">

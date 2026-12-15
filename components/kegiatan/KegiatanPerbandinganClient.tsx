@@ -99,7 +99,7 @@ export default function KegiatanPerbandinganClient({
   const pesertaList: any[] = data?.peserta || [];
   const ringkasan = data?.ringkasan;
 
-  const validDeltas = pesertaList.filter((p) => p.selisih !== null);
+  const validDeltas = pesertaList.filter((p) => Number.isFinite(p.selisih));
   const chartDeltas =
     chartSortMode === 'selisih'
       ? [...validDeltas].sort((a, b) => (b.selisih || 0) - (a.selisih || 0))
@@ -304,11 +304,14 @@ export default function KegiatanPerbandinganClient({
 
   const avgL = ringkasan?.rataRataSurveiL ?? 0;
   const avgM = ringkasan?.rataRataWawancaraM ?? 0;
-  const avgDiff = avgM - avgL;
+  const stats = data?.polaSelisih;
+  const avgDiff: number | null = stats?.rataSelisih ?? null;
+  const angka = (n: number) => n.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
   const countPos = validDeltas.filter((p) => (p.selisih || 0) > 0).length;
   const countNeg = validDeltas.filter((p) => (p.selisih || 0) < 0).length;
-  const countKosong = pesertaList.filter((p) => p.isWawancaraKosong).length;
+  const countKosong = pesertaList.length - validDeltas.length;
+  const countSama = validDeltas.length - countPos - countNeg;
 
   return (
     <div className="space-y-6 pb-12">
@@ -318,8 +321,7 @@ export default function KegiatanPerbandinganClient({
             Perbandingan Survei &amp; Wawancara
           </h2>
           <p className="mt-1 text-xs text-zinc-600">
-            Perbandingan hasil Survei alumni dan Wawancara evaluator untuk setiap peserta (skala
-            0–100)
+            Survei alumni memakai skala 25–100 dan wawancara evaluator memakai skala 0–100. Selisih dihitung untuk peserta yang memiliki kedua nilai.
           </p>
         </div>
         <button
@@ -338,7 +340,7 @@ export default function KegiatanPerbandinganClient({
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
           <p className="text-xs font-medium text-[#1D4ED8]">Rata-rata survei (L)</p>
           <p className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-[#1D4ED8] tabular-nums">
-            {avgL.toFixed(2)} <span className="text-xs font-normal text-zinc-500">poin</span>
+            {ringkasan?.totalValidSurvei ? angka(avgL) : "—"} <span className="text-xs font-normal text-zinc-500">poin</span>
           </p>
           <p className="mt-1 text-xs font-normal text-zinc-600">
             Survei Aksi Perubahan ({ringkasan?.totalValidSurvei ?? 0} peserta valid)
@@ -348,7 +350,7 @@ export default function KegiatanPerbandinganClient({
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
           <p className="text-xs font-medium text-[#087443]">Rata-rata wawancara (M)</p>
           <p className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-[#087443] tabular-nums">
-            {avgM.toFixed(2)} <span className="text-xs font-normal text-zinc-500">poin</span>
+            {ringkasan?.totalValidWawancara ? angka(avgM) : "—"} <span className="text-xs font-normal text-zinc-500">poin</span>
           </p>
           <p className="mt-1 text-xs font-normal text-zinc-600">
             Wawancara oleh evaluator ({ringkasan?.totalValidWawancara ?? 0} peserta valid)
@@ -356,20 +358,19 @@ export default function KegiatanPerbandinganClient({
         </div>
 
         <div className="rounded-2xl bg-[#126E55] p-5 text-white">
-          <p className="text-xs font-medium text-emerald-100">Rata-rata selisih (M - L)</p>
+          <p className="text-xs font-medium text-emerald-100">Selisih rata-rata (wawancara − survei)</p>
           <p className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-white tabular-nums">
-            {avgDiff > 0 ? `+${avgDiff.toFixed(2)}` : avgDiff.toFixed(2)}{' '}
-            <span className="text-xs font-normal text-emerald-200">poin</span>
+            {avgDiff === null ? '—' : (avgDiff > 0 ? '+' : '') + angka(avgDiff) + ' poin'}
           </p>
           <p className="mt-1 text-xs font-normal text-emerald-100">
-            {(ringkasan?.totalPeserta ?? 0) === 0
-              ? 'Belum ada data'
-              : avgDiff > 0
-              ? 'Evaluator rata-rata lebih tinggi'
-              : avgDiff < 0
-              ? 'Survei alumni rata-rata lebih tinggi'
-              : 'Nilai rata-rata survei dan wawancara sama'}
+            {avgDiff === null ? 'Belum ada pasangan lengkap' :
+              `${stats.totalBerpasangan} pasangan · Survei ${angka(stats.rataSurveiPasangan)} · Wawancara ${angka(stats.rataWawancaraPasangan)}`}
           </p>
+          {avgDiff !== null && <p className="mt-2 text-xs text-emerald-100">
+            <span className="block">Dalam batas aplikasi ±15 poin · {stats.selaras}</span>
+            <span className="block">Survei lebih tinggi &gt;15 poin · {stats.surveiJauhLebihTinggi}</span>
+            <span className="block">Wawancara lebih tinggi &gt;15 poin · {stats.wawancaraJauhLebihTinggi}</span>
+          </p>}
         </div>
 
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
@@ -383,9 +384,9 @@ export default function KegiatanPerbandinganClient({
               <strong className="font-bold text-[#B91C1C]">{countNeg} peserta</strong> Negatif
               (survei lebih tinggi)
             </span>
+            {countSama > 0 && <span className="block"><strong>{countSama} peserta</strong> Nilai sama</span>}
             <span className="block">
-              <strong className="font-bold text-amber-800">{countKosong} peserta</strong> Belum ada
-              wawancara
+              <strong className="font-bold text-amber-800">{countKosong} peserta</strong> Belum berpasangan
             </span>
           </p>
           <p className="mt-1 text-xs font-normal text-zinc-600">

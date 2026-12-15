@@ -1,3 +1,4 @@
+import { kegiatanDemo, ringkasDokumen } from './simulasi';
 import { prisma } from './prisma';
 import {
   hitungDistribusiRentang,
@@ -220,12 +221,12 @@ export async function getRekapGrafikMap(
       totalB: g4_wawancara.reduce((a, b) => a + b, 0),
     },
     grafik5: {
-      judul: 'Grafik 5: Nilai Keseluruhan (L vs M) — Survei vs Wawancara',
+      judul: 'Grafik 5: Nilai Keseluruhan — Survei vs Wawancara',
       slide: 'Slide PPT 9',
-      labelA: 'Rata-Rata Survei (L)',
+      labelA: 'Rata-Rata Survei',
       dataA: g5_survei,
       totalA: g5_survei.reduce((a, b) => a + b, 0),
-      labelB: 'Rata-Rata Wawancara (M)',
+      labelB: 'Rata-Rata Wawancara',
       dataB: g5_wawancara,
       totalB: g5_wawancara.reduce((a, b) => a + b, 0),
     },
@@ -250,6 +251,8 @@ export function hitungPolaSelisihAgregat(
   let sumM = 0;
   let countM = 0;
   let sumDiff = 0;
+  let pairL = 0;
+  let pairM = 0;
   let countPair = 0;
   let surveiJauhLebihTinggi = 0; // L - M > 15
   let wawancaraJauhLebihTinggi = 0; // M - L > 15
@@ -278,7 +281,9 @@ export function hitungPolaSelisihAgregat(
     }
 
     if (hasL && hasM) {
-      const diff = isValidNumber(p.hasil?.selisih) ? p.hasil!.selisih! : m - l;
+      const diff = m - l;
+      pairL += l;
+      pairM += m;
       sumDiff += diff;
       countPair += 1;
       if (l - m > 15) {
@@ -298,6 +303,8 @@ export function hitungPolaSelisihAgregat(
     totalBerpasangan: countPair,
     rataSurveiL: countL > 0 ? Number((sumL / countL).toFixed(2)) : null,
     rataWawancaraM: countM > 0 ? Number((sumM / countM).toFixed(2)) : null,
+    rataSurveiPasangan: countPair ? Number((pairL / countPair).toFixed(2)) : null,
+    rataWawancaraPasangan: countPair ? Number((pairM / countPair).toFixed(2)) : null,
     rataSelisih: countPair > 0 ? Number((sumDiff / countPair).toFixed(2)) : null,
     surveiJauhLebihTinggi,
     wawancaraJauhLebihTinggi,
@@ -308,15 +315,8 @@ export function hitungPolaSelisihAgregat(
 }
 
 export function ringkasPolaSelisihUntukAi(stats: SelisihAgregatSummary): string {
-  const avgL = stats.rataSurveiL !== null ? stats.rataSurveiL.toFixed(1) : '-';
-  const avgM = stats.rataWawancaraM !== null ? stats.rataWawancaraM.toFixed(1) : '-';
-  const avgDiff =
-    stats.rataSelisih !== null
-      ? `${stats.rataSelisih > 0 ? '+' : ''}${stats.rataSelisih.toFixed(1)}`
-      : '-';
-
   return [
-    `- Rata-rata Survei (L): ${avgL} (N=${stats.totalValidSurvei}); Rata-rata Wawancara (M): ${avgM} (N=${stats.totalValidWawancara}); Rata-rata selisih (M - L): ${avgDiff} poin.`,
+    `- Untuk ${stats.totalBerpasangan} pasangan lengkap, rata-rata survei ${stats.rataSurveiPasangan ?? '-'}, wawancara ${stats.rataWawancaraPasangan ?? '-'}, selisih wawancara dikurangi survei ${stats.rataSelisih ?? '-'} poin. Batas 15 poin adalah aturan aplikasi.`,
     `- Pola kesenjangan (dari ${stats.totalBerpasangan} peserta berpasangan): ${stats.surveiJauhLebihTinggi} peserta skor survei jauh lebih tinggi dari wawancara (L - M > 15), ${stats.wawancaraJauhLebihTinggi} peserta wawancara jauh lebih tinggi (M - L > 15), dan ${stats.selaras} peserta relatif selaras (|M - L| <= 15).`,
     `- Kelompok prioritas perhatian: ${stats.skorWawancaraRendah} peserta memiliki skor wawancara rendah (< 51), dan ${stats.wawancaraKosong} peserta belum memiliki nilai wawancara.`,
   ].join('\n');
@@ -407,41 +407,23 @@ export async function getRingkasEvidenceUntukAi(
   kegiatanId: string,
   totalPesertaOverride?: number
 ): Promise<EvidenceAgregatSummary & { summaryText: string }> {
-  const [totalPeserta, rows] = await Promise.all([
+  const [kegiatan, totalPeserta, rows] = await Promise.all([
+    prisma.kegiatan.findUnique({where:{id:kegiatanId},select:{nama:true}}),
     typeof totalPesertaOverride === 'number'
       ? Promise.resolve(totalPesertaOverride)
       : prisma.peserta.count({ where: { kegiatanId } }),
     prisma.inovasiProper.findMany({
       where: { kegiatanId },
       select: {
+        dokumenNama: true,
+        dokumenFileId: true,
         jangkaMenengahStatus: true,
         jangkaPanjangStatus: true,
       },
     }),
   ]);
 
-  const sudahUnggah = rows.length;
-  const belumUnggah = Math.max(0, totalPeserta - sudahUnggah);
-  const menengahSudah = rows.filter(
-    (r) => r.jangkaMenengahStatus === 'SUDAH_DILAKSANAKAN'
-  ).length;
-  const panjangSudah = rows.filter(
-    (r) => r.jangkaPanjangStatus === 'SUDAH_DILAKSANAKAN'
-  ).length;
-
-  const summaryText =
-    totalPeserta > 0
-      ? `- Dokumen evidence diunggah: ${sudahUnggah} dari ${totalPeserta} peserta (${belumUnggah} peserta belum mengunggah).\n- Status milestone pada laporan evidence yang masuk: ${menengahSudah} peserta melaporkan jangka menengah Sudah Dilaksanakan dan ${panjangSudah} peserta melaporkan jangka panjang Sudah Dilaksanakan.`
-      : '';
-
-  return {
-    totalPeserta,
-    sudahUnggah,
-    belumUnggah,
-    menengahSudah,
-    panjangSudah,
-    summaryText,
-  };
+  return ringkasDokumen(rows, totalPeserta, kegiatanDemo(kegiatan?.nama));
 }
 
 /**
@@ -484,7 +466,8 @@ export async function buildKesimpulanContext(
   const evidenceStats: EvidenceAgregatSummary = {
     totalPeserta,
     sudahUnggah: evidenceMeta.sudahUnggah,
-    belumUnggah: Math.max(0, totalPeserta - evidenceMeta.sudahUnggah),
+    jumlahSimulasi: evidenceMeta.jumlahSimulasi,
+    belumUnggah: evidenceMeta.belumUnggah,
     menengahSudah: evidenceMeta.menengahSudah,
     panjangSudah: evidenceMeta.panjangSudah,
   };

@@ -787,7 +787,7 @@ export default function KegiatanListClient({
                     <p className="text-base font-bold text-zinc-950 tabular-nums">
                       {detailTarget.totalProper}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-zinc-600">Unggah Proper</p>
+                    <p className="mt-0.5 text-[11px] text-zinc-600">Dokumen Proper · {detailTarget.totalSimulasi ?? 0} simulasi</p>
                   </div>
                   <div className="rounded-xl border border-zinc-200 bg-slate-50 p-3">
                     <p className="text-base font-bold text-zinc-950 tabular-nums">

@@ -221,6 +221,7 @@ model Pembahasan {
   poin3             String
   poin4             String
   teksLengkap       String
+  versiRekap        String?
   catatanKonfirmasi String?
   ringkasanKonteks  String?
   sumber            String   @default("template") // "template" | "ai" | "manual"

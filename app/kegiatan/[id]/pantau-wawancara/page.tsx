@@ -1,4 +1,5 @@
 'use client';
+import { dokumenSimulasi, kegiatanDemo } from '@/lib/simulasi';
 
 import React, { Suspense, useDeferredValue, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -302,6 +303,8 @@ function PantauWawancaraContent({
   }, [peserta, deferredSearch, statusFilter, teamFilter, isEvaluator]);
 
   const selesaiCount = peserta.filter((p) => isSelesaiLengkap(p)).length;
+  const simulasi = (p: any) => p.hasProper && (kegiatanDemo(kegiatanInfo?.nama) || dokumenSimulasi(p.properDokumenNama));
+  const simulasiCount = peserta.filter(simulasi).length;
   const properCount = peserta.filter((p) => Boolean(p.hasProper)).length;
   const adaKosongCount = peserta.filter(
     (p) => typeof p.filledNilai === 'number' && p.filledNilai < 5
@@ -466,9 +469,9 @@ function PantauWawancaraContent({
             <strong className="text-zinc-950">
               {selesaiCount} dari {peserta.length} peserta
             </strong>{' '}
-            · Sudah unggah Proper (laporan Proyek Perubahan peserta):{' '}
+            · Dokumen Proper tercatat{' '}
             <strong className="text-zinc-950">
-              {properCount} dari {peserta.length} peserta
+              {properCount} dari {peserta.length} peserta · {simulasiCount} simulasi · {properCount - simulasiCount} tanpa penanda simulasi
             </strong>
           </div>
         </div>
@@ -592,7 +595,7 @@ function PantauWawancaraContent({
                 Belum Selesai ({peserta.length - selesaiCount})
               </option>
               <option value="ada_kosong">Ada Nilai Kosong ({adaKosongCount})</option>
-              <option value="sudah_proper">Sudah Unggah Proper ({properCount})</option>
+              <option value="sudah_proper">Ada dokumen, termasuk simulasi ({properCount})</option>
               <option value="belum_proper">
                 Belum Unggah Proper ({peserta.length - properCount})
               </option>
@@ -692,7 +695,7 @@ function PantauWawancaraContent({
                               >
                                 <CheckCircledIcon className="h-3 w-3 shrink-0 text-[#087443]" aria-hidden="true" />
                                 <span className="truncate">
-                                  {p.properDokumenNama || 'Dokumen Proper terunggah'}
+                                  {simulasi(p) ? 'Simulasi · Dokumen contoh' : p.properDokumenNama || 'Dokumen Proper terunggah'}
                                 </span>
                               </div>
                             )}

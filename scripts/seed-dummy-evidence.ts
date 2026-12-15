@@ -8,25 +8,14 @@
  * - Tidak menimpa InovasiProper asli yang sudah diunggah (mis. Stock Barang.pdf).
  * - Semua berkas dummy ditandai prefix "Dummy_" dan dapat dibersihkan kapan saja via `--reset`.
  *
- * Penggunaan:
- *   npx tsx --env-file=.env scripts/seed-dummy-evidence.ts
- *   npx tsx --env-file=.env scripts/seed-dummy-evidence.ts --reset
- *   npx tsx --env-file=.env scripts/seed-dummy-evidence.ts --kegiatanId=<id>
+ * Gunakan --kegiatanId=<id> untuk kegiatan [DEMO] yang terpisah.
  */
 
 import zlib from 'node:zlib';
 import { prisma } from '../lib/prisma';
 
-const DEFAULT_KEGIATAN_ID = 'cmwozfpia0001qtppcacqte7z';
+import { kegiatanDemo } from '../lib/simulasi';
 const DUMMY_PREFIX = 'Dummy_';
-
-function slugifyName(raw: string): string {
-  return String(raw || 'peserta')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 32) || 'peserta';
-}
 
 function escapePdfText(raw: string): string {
   return String(raw || '')
@@ -217,15 +206,6 @@ function buildValidDummyPng(accentRgb: [number, number, number]): Buffer {
   ]);
 }
 
-function cleanSnippet(raw: string | null | undefined, fallback: string): string {
-  const clean = String(raw || '')
-    .replace(/\r?\n+/g, '; ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!clean || clean === '-') return fallback;
-  return clean.length > 260 ? `${clean.slice(0, 257).trim()}...` : clean;
-}
-
 async function resetDummyEvidence(kegiatanId: string) {
   const dummyInov = await prisma.inovasiProper.findMany({
     where: {
@@ -259,10 +239,8 @@ async function resetDummyEvidence(kegiatanId: string) {
   const deletedFiles = await prisma.uploadedFile.deleteMany({
     where: {
       kegiatanId,
-      OR: [
-        { id: { in: fileIds } },
-        { filename: { startsWith: DUMMY_PREFIX } },
-      ],
+      id: { in: fileIds },
+      filename: { startsWith: DUMMY_PREFIX },
     },
   });
 
@@ -309,8 +287,6 @@ async function seedDummyEvidence(kegiatanId: string) {
 
     const wMen = p.wawancara.find((w) => w.kriteria === 'menengah');
     const wPan = p.wawancara.find((w) => w.kriteria === 'jangkaPanjang');
-    const wMan = p.wawancara.find((w) => w.kriteria === 'manfaat');
-
     const menStatus =
       wMen?.nilai !== null && wMen?.nilai !== undefined && wMen.nilai >= 61
         ? 'SUDAH_DILAKSANAKAN'
@@ -320,31 +296,16 @@ async function seedDummyEvidence(kegiatanId: string) {
         ? 'SUDAH_DILAKSANAKAN'
         : 'BELUM_DILAKSANAKAN';
 
-    const judulProper =
-      (p.judulAksiPerubahan || '').trim() ||
-      `Optimalisasi Layanan Unit Kerja (${p.instansi || 'Perangkat Daerah'})`;
-    const periodeMen = (p.periodeMenengah || 'Nov 2023 - Mei 2024').trim();
-    const periodePan = (p.periodePanjang || 'sd Nov 2024').trim();
-
-    const menengahMilestone = cleanSnippet(
-      wMen?.deskripsi,
-      `Pelaksanaan milestone jangka menengah (${periodeMen}) sesuai rancangan aksi perubahan di unit kerja.`
-    );
-    const panjangMilestone = cleanSnippet(
-      wPan?.deskripsi,
-      `Target pengembangan jangka panjang (${periodePan}) untuk keberlanjutan aksi perubahan.`
-    );
-    const kondisiSaatIni = cleanSnippet(
-      wMan?.deskripsi || wMen?.deskripsi,
-      menStatus === 'SUDAH_DILAKSANAKAN'
-        ? 'Implementasi aksi perubahan telah berjalan di unit kerja dan terus dimonitor secara berkala.'
-        : 'Implementasi mengalami kendala operasional/mutasi jabatan sehingga memerlukan penyesuaian lanjutan.'
-    );
-
-    const slug = slugifyName(p.nama);
+    const slug = String(createdCount + 1).padStart(3, '0');
+    const judulProper = `Contoh aksi perubahan ${slug}`;
+    const periodeMen = 'Periode simulasi menengah';
+    const periodePan = 'Periode simulasi panjang';
+    const menengahMilestone = '[SIMULASI] Contoh rencana jangka menengah.';
+    const panjangMilestone = '[SIMULASI] Contoh rencana jangka panjang.';
+    const kondisiSaatIni = '[SIMULASI] Contoh kondisi untuk demonstrasi.';
     const pdfFilename = `${DUMMY_PREFIX}Evidence_Proper_${slug}.pdf`;
     const pdfBuffer = buildValidDummyPdf({
-      pesertaNama: p.nama,
+      pesertaNama: `Peserta demo ${slug}`,
       judulProper,
       periodeMenengah: periodeMen,
       periodePanjang: periodePan,
@@ -445,7 +406,10 @@ async function main() {
   const args = process.argv.slice(2);
   const isReset = args.includes('--reset');
   const kegArg = args.find((a) => a.startsWith('--kegiatanId='));
-  const kegiatanId = kegArg ? kegArg.split('=')[1] : DEFAULT_KEGIATAN_ID;
+  const kegiatanId = kegArg?.slice('--kegiatanId='.length).trim();
+  if (!kegiatanId) throw new Error('Tentukan --kegiatanId untuk kegiatan simulasi.');
+  const target = await prisma.kegiatan.findUnique({where: {id: kegiatanId}, select: {nama: true}});
+  if (!kegiatanDemo(target?.nama)) throw new Error('Hanya kegiatan berawalan [DEMO] yang boleh digunakan.');
 
   if (isReset) {
     await resetDummyEvidence(kegiatanId);

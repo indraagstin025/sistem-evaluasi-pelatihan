@@ -15,13 +15,12 @@ import {
   EKSPOSE_COLORS,
   EKSPOSE_GRAFIK_SLIDES,
   extractKesimpulanContent,
-  isKonfirmasiNarasiStillFresh,
   parseBoldSegments,
 } from './ekspose-config';
-import { EKSPOSE_SLIDE_KRITERIA_MAP } from './wawancara-kriteria';
 
 export interface EksposePptxInput {
   kegiatanNama?: string;
+  simulasi?: boolean;
   rekapMap: Record<'grafik1' | 'grafik2' | 'grafik3' | 'grafik4' | 'grafik5', RekapGrafikData>;
   pembahasanMap: Record<string, PembahasanItem>;
   konfirmasiMap?: KonfirmasiWawancaraMap;
@@ -91,13 +90,8 @@ function buildListTextProps(
   baseOpts: { fontSize: number; color: string; paraSpaceAfter: number }
 ): PptxGenJS.TextProps[] {
   const runs: PptxGenJS.TextProps[] = [];
-  const bulletConfig =
-    bulletMode === 'number'
-      ? ({ type: 'number', numberType: 'arabicPeriod', indent: 18 } as const)
-      : ({ type: 'bullet', indent: 15 } as const);
-
   items.forEach((rawItem, itemIdx) => {
-    const segments = parseBoldSegments(rawItem);
+    const segments = parseBoldSegments(bulletMode === 'number' ? `${itemIdx + 1}. ${rawItem}` : rawItem);
     const isLastItem = itemIdx === items.length - 1;
     const safeSegments = segments.length > 0 ? segments : [{ text: rawItem, bold: false }];
 
@@ -111,8 +105,8 @@ function buildListTextProps(
         bold: seg.bold,
         paraSpaceAfter: baseOpts.paraSpaceAfter,
       };
-      if (isFirstSeg) {
-        options.bullet = bulletConfig;
+      if (isFirstSeg && bulletMode === 'bullet') {
+        options.bullet = { indent: 15 };
       }
       if (isLastSeg && !isLastItem) {
         options.breakLine = true;
@@ -122,17 +116,6 @@ function buildListTextProps(
   });
 
   return runs;
-}
-
-function buildKonfirmasiLines(
-  konfirmasiMap: KonfirmasiWawancaraMap | undefined,
-  slideKey: keyof typeof EKSPOSE_SLIDE_KRITERIA_MAP,
-  aiCatatanKonfirmasi?: string | null
-): string[] {
-  if (isKonfirmasiNarasiStillFresh(aiCatatanKonfirmasi, konfirmasiMap, slideKey)) {
-    return [String(aiCatatanKonfirmasi).trim()];
-  }
-  return buildKonfirmasiNarasi(konfirmasiMap, slideKey);
 }
 
 function addStyledNarrativePanel(
@@ -182,14 +165,7 @@ function addStyledNarrativePanel(
   const totalBodyH = opts.h - 0.80;
   const konfLines = opts.konfirmasiLines || [];
   const totalKonfChars = konfLines.reduce((sum, line) => sum + line.length, 0);
-  const noteH =
-    konfLines.length === 0
-      ? 0
-      : totalKonfChars > 260
-        ? 1.24
-        : totalKonfChars > 150
-          ? 0.96
-          : 0.72;
+  const noteH = konfLines.length ? 0.36 + konfLines.length * 0.24 + (totalKonfChars > 290 ? 0.25 : 0) : 0;
   const bodyH = konfLines.length > 0 ? Math.max(2.1, totalBodyH - noteH - 0.1) : totalBodyH;
 
   if (opts.items.length === 0) {
@@ -204,6 +180,7 @@ function addStyledNarrativePanel(
       color: '475569',
       align: 'center',
       valign: 'top',
+      fit: 'shrink',
     });
   } else {
     const [tNormal, tCompact] = opts.denseThreshold ?? [620, 880];
@@ -227,6 +204,7 @@ function addStyledNarrativePanel(
       h: bodyH,
       align: 'left',
       valign: 'top',
+      fit: 'shrink',
       lineSpacingMultiple: 1.15,
       margin: [2, 6, 4, 6],
     });
@@ -245,7 +223,7 @@ function addStyledNarrativePanel(
 
     const noteRuns: PptxGenJS.TextProps[] = [
       {
-        text: 'Catatan Konfirmasi Wawancara (Sesuai Data):',
+        text: 'Status konfirmasi per kriteria',
         options: {
           fontFace: FONT_FAMILY,
           fontSize: 9.5,
@@ -279,6 +257,7 @@ function addStyledNarrativePanel(
       h: noteH - 0.1,
       align: 'left',
       valign: 'top',
+      fit: 'shrink',
       lineSpacingMultiple: 1.12,
       margin: [2, 4, 2, 4],
     });
@@ -378,6 +357,10 @@ export async function generateEksposePptxBuffer(input: EksposePptxInput): Promis
   pres.author = 'Sistem Evaluasi Pasca Pelatihan';
 
   const logoDataUri = await loadLogoDataUri();
+  const tanggal = new Date().toLocaleDateString('id-ID', {timeZone:'Asia/Jakarta'});
+  const asal = (item?: PembahasanItem) => item?.sumber === 'ai' ? 'Draf berbantuan AI' : item?.sumber === 'manual' ? 'Suntingan manual' : 'Templat sistem';
+  const footer = {x:0.52, y:7.18, w:12.3, h:0.22, margin:0, fontSize:10, fontFace:FONT_FAMILY, color:input.simulasi ? 'A34109' : '475569'};
+
 
   // Slide 1 - 5: Grafik Batang Horizontal + Kotak Pembahasan Biru Muda (#D9E1F2)
   for (const meta of EKSPOSE_GRAFIK_SLIDES) {
@@ -397,6 +380,9 @@ export async function generateEksposePptxBuffer(input: EksposePptxInput): Promis
     );
 
     const pItem = input.pembahasanMap[meta.key];
+    const seri = meta.key === 'grafik1' ? ['Jangka menengah', 'Jangka panjang'] : ['Survei', 'Wawancara'];
+    slide.addText(`${input.simulasi ? 'SIMULASI  |  ' : ''}Rekap aplikasi · ${seri[0]} n=${rekap.totalA} · ${seri[1]} n=${rekap.totalB} · ${tanggal} · ${asal(pItem)}`, footer);
+
     const bulletItems = [pItem?.poin1, pItem?.poin2, pItem?.poin3, pItem?.poin4]
       .map((p) => (typeof p === 'string' ? p.trim() : ''))
       .filter(Boolean);
@@ -412,11 +398,7 @@ export async function generateEksposePptxBuffer(input: EksposePptxInput): Promis
       bulletMode: 'bullet',
       emptyFallback: 'Pembahasan untuk slide ini belum tersedia.',
       denseThreshold: [600, 860],
-      konfirmasiLines: buildKonfirmasiLines(
-        input.konfirmasiMap,
-        meta.key,
-        pItem?.catatanKonfirmasi
-      ),
+      konfirmasiLines: buildKonfirmasiNarasi(input.konfirmasiMap, meta.key),
     });
   }
 
@@ -426,6 +408,7 @@ export async function generateEksposePptxBuffer(input: EksposePptxInput): Promis
   addSlideHeader(closingSlide, 'Kesimpulan dan Rekomendasi', logoDataUri);
 
   const kesimpulanItem = input.pembahasanMap.kesimpulan;
+  closingSlide.addText(`${input.simulasi ? 'SIMULASI  |  ' : ''}Rekap aplikasi · ${tanggal} · ${asal(kesimpulanItem)}`, footer);
   const { pembahasanList, rekomendasiList } = extractKesimpulanContent(kesimpulanItem);
 
   addStyledNarrativePanel(closingSlide, {
@@ -439,11 +422,7 @@ export async function generateEksposePptxBuffer(input: EksposePptxInput): Promis
     bulletMode: 'bullet',
     emptyFallback: 'Pembahasan kesimpulan belum dibuat.',
     denseThreshold: [740, 1020],
-    konfirmasiLines: buildKonfirmasiLines(
-      input.konfirmasiMap,
-      'kesimpulan',
-      kesimpulanItem?.catatanKonfirmasi
-    ),
+    konfirmasiLines: buildKonfirmasiNarasi(input.konfirmasiMap, 'kesimpulan'),
   });
 
   addStyledNarrativePanel(closingSlide, {

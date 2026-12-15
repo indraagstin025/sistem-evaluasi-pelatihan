@@ -1,0 +1,1 @@
+ALTER TABLE "Pembahasan" ADD COLUMN IF NOT EXISTS "versiRekap" TEXT;
