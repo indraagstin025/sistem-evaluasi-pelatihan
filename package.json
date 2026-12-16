@@ -11,6 +11,10 @@
     "seed": "npx tsx prisma/seed.ts",
     "seed:wawancara": "npx tsx --env-file=.env scripts/seed-wawancara-form.ts",
     "seed:wawancara:reset": "npx tsx --env-file=.env scripts/seed-wawancara-form.ts --reset",
+    "seed:evidence": "npx tsx --env-file=.env scripts/seed-dummy-evidence.ts",
+    "seed:evidence:reset": "npx tsx --env-file=.env scripts/seed-dummy-evidence.ts --reset",
+    "seed:selesai": "npx tsx --env-file=.env scripts/seed-selesaikan-wawancara.ts",
+    "seed:selesai:reset": "npx tsx --env-file=.env scripts/seed-selesaikan-wawancara.ts --reset",
     "list-models": "npx tsx scripts/list-gemini-models.ts"
   },
   "prisma": {
