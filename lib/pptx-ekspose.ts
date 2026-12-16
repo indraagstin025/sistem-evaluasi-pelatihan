@@ -296,10 +296,10 @@ function addHorizontalEksposeChart(
   slide.addText(subtitle, {
     x: 0.48,
     y: 1.32,
-    w: 7.30,
-    h: 0.62,
+    w: 7.36,
+    h: 0.46,
     fontFace: FONT_FAMILY,
-    fontSize: 16,
+    fontSize: 15,
     color: EKSPOSE_COLORS.subtitleHex,
     align: 'center',
     valign: 'middle',
@@ -327,9 +327,9 @@ function addHorizontalEksposeChart(
   // catAxisOrientation='maxMin' menjaga kategori '76-100' di puncak dan batang Orange di atas Blue
   const chartOpts: PptxGenJS.IChartOpts = {
     x: 0.42,
-    y: 1.98,
+    y: 1.80,
     w: 7.42,
-    h: 5.05,
+    h: 4.10,
     barDir: 'bar',
     barGrouping: 'clustered',
     barGapWidthPct: 85,
@@ -356,12 +356,88 @@ function addHorizontalEksposeChart(
     showLegend: true,
     legendPos: 'b',
     legendFontFace: FONT_FAMILY,
-    legendFontSize: 12,
+    legendFontSize: 11.5,
     legendColor: EKSPOSE_COLORS.axisTextHex,
     showTitle: false,
   };
 
   slide.addChart(pres.ChartType.bar, chartSeries, chartOpts);
+
+  // Tabel ringkasan frekuensi per rentang tepat di bawah grafik (selaras dengan preview web & fullscreen)
+  const borderStyle = { pt: 0.75, color: 'CBD5E1' };
+  const headerCellOpts: PptxGenJS.TableCellProps = {
+    fill: { color: 'F1F5F9' },
+    color: '0F172A',
+    bold: true,
+    fontFace: FONT_FAMILY,
+    fontSize: 9.5,
+    valign: 'middle',
+    border: borderStyle,
+  };
+  const bodyNumOpts: PptxGenJS.TableCellProps = {
+    fill: { color: 'FFFFFF' },
+    color: '1E293B',
+    fontFace: FONT_FAMILY,
+    fontSize: 9.5,
+    align: 'center',
+    valign: 'middle',
+    border: borderStyle,
+  };
+  const totalCellOpts: PptxGenJS.TableCellProps = {
+    fill: { color: 'F8FAFC' },
+    color: '0F172A',
+    bold: true,
+    fontFace: FONT_FAMILY,
+    fontSize: 9.5,
+    align: 'center',
+    valign: 'middle',
+    border: borderStyle,
+  };
+
+  const tableRows: PptxGenJS.TableRow[] = [
+    [
+      { text: 'Sumber (Nilai 0–100)', options: { ...headerCellOpts, align: 'left' } },
+      ...categories.map((kat) => ({
+        text: kat,
+        options: { ...headerCellOpts, align: 'center' as const },
+      })),
+      {
+        text: 'Total (peserta)',
+        options: { ...headerCellOpts, fill: { color: 'E2E8F0' }, align: 'center' as const },
+      },
+    ],
+    [
+      {
+        text: [
+          { text: '■ ', options: { color: EKSPOSE_COLORS.orangeHex, bold: true } },
+          { text: rekap.labelB || labelOrange, options: { color: '1E293B', bold: true } },
+        ],
+        options: { ...bodyNumOpts, align: 'left' },
+      },
+      ...valuesOrange.map((v) => ({ text: String(v), options: bodyNumOpts })),
+      { text: String(rekap.totalB ?? valuesOrange.reduce((a, b) => a + b, 0)), options: totalCellOpts },
+    ],
+    [
+      {
+        text: [
+          { text: '■ ', options: { color: EKSPOSE_COLORS.blueHex, bold: true } },
+          { text: rekap.labelA || labelBlue, options: { color: '1E293B', bold: true } },
+        ],
+        options: { ...bodyNumOpts, align: 'left' },
+      },
+      ...valuesBlue.map((v) => ({ text: String(v), options: bodyNumOpts })),
+      { text: String(rekap.totalA ?? valuesBlue.reduce((a, b) => a + b, 0)), options: totalCellOpts },
+    ],
+  ];
+
+  slide.addTable(tableRows, {
+    x: 0.48,
+    y: 5.98,
+    w: 7.36,
+    colW: [2.76, 0.72, 0.72, 0.72, 0.66, 0.56, 1.22],
+    rowH: [0.36, 0.38, 0.38],
+    margin: [2, 4, 2, 4],
+  });
 }
 
 /**

@@ -1,0 +1,285 @@
+{
+  "executedAt": "2026-12-16T03:12:00.803Z",
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "results": [
+    {
+      "kode": "KP-03",
+      "nama": "Verifikasi 50 frekuensi keluaran aplikasi berbasis Form Penilaian & audit SelisihImport",
+      "status": "PASS",
+      "ringkasan": "50/50 sel frekuensi (5 grafik x 2 seri x 5 rentang) cocok 100% dengan Form Penilaian; SelisihImport mencatat tepat 28 selisih pada 8 peserta.",
+      "detail": {
+        "durationMs": 5413,
+        "importedCount": 30,
+        "pesertaBerselisih": 8,
+        "selisihCount": 28,
+        "matchedCells": 50,
+        "sampleAudit": {
+          "ijiPanjang": {
+            "form": 95,
+            "ekspose": 100
+          },
+          "ratnaMenengah": {
+            "form": 30,
+            "ekspose": 60
+          },
+          "rizaManfaat": {
+            "form": 50,
+            "ekspose": 60
+          },
+          "supendiManfaat": {
+            "form": 15,
+            "ekspose": 60
+          }
+        },
+        "rekap50Frekuensi": {
+          "grafik1": {
+            "labelA": "Jangka Menengah (Wawancara)",
+            "dataA": [
+              0,
+              0,
+              7,
+              11,
+              11
+            ],
+            "totalA": 29,
+            "labelB": "Jangka Panjang (Wawancara)",
+            "dataB": [
+              0,
+              0,
+              7,
+              12,
+              10
+            ],
+            "totalB": 29
+          },
+          "grafik2": {
+            "labelA": "Survei (Jangka Panjang)",
+            "dataA": [
+              0,
+              0,
+              5,
+              19,
+              6
+            ],
+            "totalA": 30,
+            "labelB": "Wawancara (Jangka Panjang)",
+            "dataB": [
+              0,
+              0,
+              7,
+              12,
+              10
+            ],
+            "totalB": 29
+          },
+          "grafik3": {
+            "labelA": "Survei (Seluruh Tujuan)",
+            "dataA": [
+              0,
+              0,
+              4,
+              20,
+              6
+            ],
+            "totalA": 30,
+            "labelB": "Wawancara (Seluruh Tujuan)",
+            "dataB": [
+              0,
+              0,
+              7,
+              9,
+              13
+            ],
+            "totalB": 29
+          },
+          "grafik4": {
+            "labelA": "Survei (Manfaat)",
+            "dataA": [
+              0,
+              0,
+              1,
+              19,
+              10
+            ],
+            "totalA": 30,
+            "labelB": "Wawancara (Manfaat)",
+            "dataB": [
+              0,
+              1,
+              7,
+              6,
+              15
+            ],
+            "totalB": 29
+          },
+          "grafik5": {
+            "labelA": "Rata-Rata Survei (L)",
+            "dataA": [
+              0,
+              0,
+              1,
+              17,
+              12
+            ],
+            "totalA": 30,
+            "labelB": "Rata-Rata Wawancara (M)",
+            "dataB": [
+              0,
+              1,
+              6,
+              15,
+              7
+            ],
+            "totalB": 29
+          }
+        }
+      }
+    },
+    {
+      "kode": "KP-05",
+      "nama": "Uji narasi Grafik 4 (Manfaat Aksi Perubahan) berbasis rekap Form Penilaian via Gemini Live",
+      "status": "PASS",
+      "ringkasan": "Gemini Live (models/gemini-3-flash-preview) menghasilkan narasi 4 poin Grafik 4 (sumber='ai') yang cocok 100% dengan rekap Form Penilaian (76-100: Survei 10 vs Wawancara 15; 51-75: Survei 19 vs Wawancara 6).",
+      "detail": {
+        "durationMs": 9046,
+        "sumber": "ai",
+        "modelUsed": "models/gemini-3-flash-preview",
+        "rekapGrafik4Form": {
+          "survei": [
+            0,
+            0,
+            1,
+            19,
+            10
+          ],
+          "wawancara": [
+            0,
+            1,
+            7,
+            6,
+            15
+          ]
+        },
+        "poin1": "Secara umum, penilaian manfaat Aksi Perubahan terkonsentrasi pada kategori tinggi hingga sangat tinggi, yang menunjukkan bahwa program ini memberikan dampak positif yang signifikan bagi organisasi.",
+        "poin2": "Pada rentang optimal (76-100), hasil wawancara menunjukkan persepsi manfaat yang lebih kuat dengan 15 responden, dibandingkan dengan hasil survei yang mencatat sebanyak 10 responden.",
+        "poin3": "Rentang 51-75 menjadi area paling dominan pada data survei dengan frekuensi mencapai 19 responden, sementara pada data wawancara hanya terdapat 6 responden di rentang tersebut.",
+        "poin4": "Penilaian pada rentang rendah (26-50) tercatat sangat minim baik pada survei maupun wawancara, mengindikasikan konsistensi pandangan bahwa Aksi Perubahan memiliki nilai guna di atas rata-rata."
+      }
+    },
+    {
+      "kode": "KP-06",
+      "nama": "Bukti penerimaan narasi valid & penggantian otomatis ke templat resmi ketika 1 angka kunci keliru",
+      "status": "PASS",
+      "ringkasan": "Narasi valid diterima (sumber='ai'); penyimpangan 1 angka kunci (6->13, 15->14, atau klaim >30 peserta) ditolak verifikasiHasilAI dan otomatis diganti templat cadangan resmi (sumber='template') dengan 4 angka kunci akurat.",
+      "detail": {
+        "durationMs": 6,
+        "unitVerification": {
+          "validAccepted": true,
+          "corrupted_6_to_13_rejected": true,
+          "corrupted_15_to_14_rejected": true,
+          "overTotal_35_rejected": true
+        },
+        "pipelineAcceptedCase": {
+          "sumber": "ai",
+          "poin3": "Rentang dominan (51-75) mencatat 19 peserta pada survei berbanding 6 peserta pada wawancara."
+        },
+        "pipelineFallbackCase": {
+          "sumber": "template",
+          "fallbackReason": "Hasil Gemini (models/gemini-3.5-flash) tidak lolos verifikasi angka/struktur",
+          "replacedPoin1": "Penilaian terhadap manfaat aksi perubahan antara hasil survei dan wawancara.",
+          "replacedPoin2": "Rentang Optimal (76-100%): Hasil wawancara (15 orang) dibanding hasil survei (10 orang).",
+          "replacedPoin3": "Rentang Dominan (76-100%): Hasil survei (10 orang) dibanding hasil wawancara (15 orang).",
+          "replacedPoin4": "Rentang Menengah & Rendah: Pada 51-75% tercatat 19 survei dan 6 wawancara; pada 26-50% tercatat 1 survei dan 7 wawancara."
+        }
+      }
+    },
+    {
+      "kode": "KP-15",
+      "nama": "Verifikasi ambang 80%, antrean AiJob, pembatalan, pembersihan identitas (PII), & pengelompokan tema",
+      "status": "PASS",
+      "ringkasan": "Ambang 80% terverifikasi (70% blocked/400, 80% warning/diizinkan); antrean 6 job -> deduplikasi 0 duplikat -> 1 diproses done -> 5 dibatalkan; PII scrubbing menghapus NIP/NIK/email/HP/nama; pengelompokan tema menghasilkan 6 tema terverifikasi (sumber='ai', model='models/gemini-3-flash-preview') dari 56 catatan.",
+      "detail": {
+        "durationMs": 29470,
+        "ambang80": {
+          "sim0Pct": "blocked",
+          "sim76_7Pct": "blocked",
+          "sim80Pct": "warning",
+          "sim96_7Pct": "warning",
+          "sim100Pct": "ready",
+          "liveDb70Pct": {
+            "status": "blocked",
+            "enqueueOk": false
+          },
+          "liveDb80Pct": {
+            "status": "warning",
+            "enqueueOk": true
+          }
+        },
+        "antreanDanPembatalan": {
+          "createdJobs": 6,
+          "duplicateSkipped": 6,
+          "processedJob": {
+            "grafikKey": "grafik1",
+            "status": "done",
+            "modelUsed": "models/gemini-3.5-flash-lite"
+          },
+          "cancelledCount": 5,
+          "dbFinalCounts": {
+            "done": 1,
+            "cancelled": 5
+          }
+        },
+        "piiScrubbing": {
+          "sampleBefore": "Peserta Ade nuryana,S,Sos (NIP 197601042008011003, NIK 3201012345678901) dan atasan RISNANDAR mengeluhkan anggaran terbatas; hubungi ade.nuryana@bogorkab.go.id atau 0812-3456-7890 / +6281398765432.",
+          "sampleAfter": "Peserta [PESERTA] (NIP [REDACT_ID], NIK [REDACT_ID]) dan atasan [PESERTA] mengeluhkan anggaran terbatas; hubungi [REDACT_EMAIL] atau [REDACT_TELP] / [REDACT_TELP].",
+          "auditedRealRecords": 169,
+          "leaksFound": 0
+        },
+        "pengelompokanTema": {
+          "kategori": "kendala_survei",
+          "sumber": "ai",
+          "modelUsed": "models/gemini-3-flash-preview",
+          "totalTeks": 56,
+          "jumlahTema": 6,
+          "hallucinatedTokenT999Rejected": true,
+          "daftarTema": [
+            {
+              "namaTema": "Tidak Ada Kendala atau Berjalan Lancar",
+              "jumlah": 19,
+              "jumlahPeserta": 12
+            },
+            {
+              "namaTema": "Keterbatasan Sarana, Prasarana, dan Sistem Teknologi",
+              "jumlah": 12,
+              "jumlahPeserta": 9
+            },
+            {
+              "namaTema": "Kualitas dan Kuantitas Sumber Daya Manusia",
+              "jumlah": 8,
+              "jumlahPeserta": 7
+            },
+            {
+              "namaTema": "Dinamika Organisasi dan Faktor Eksternal",
+              "jumlah": 7,
+              "jumlahPeserta": 5
+            },
+            {
+              "namaTema": "Keterbatasan Anggaran dan Manajemen Waktu",
+              "jumlah": 5,
+              "jumlahPeserta": 4
+            },
+            {
+              "namaTema": "Sosialisasi dan Dukungan Stakeholder Eksternal",
+              "jumlah": 5,
+              "jumlahPeserta": 4
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

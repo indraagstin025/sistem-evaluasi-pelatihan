@@ -1356,7 +1356,7 @@ export default function KegiatanEksposeClient({
               }
               className={
                 isPresentation
-                  ? 'relative min-h-[260px] w-full flex-1 sm:min-h-[320px] lg:min-h-0'
+                  ? 'relative min-h-[210px] w-full flex-1 sm:min-h-[240px] lg:min-h-0'
                   : 'relative h-[290px] w-full sm:h-[310px]'
               }
             >
@@ -1374,193 +1374,210 @@ export default function KegiatanEksposeClient({
               />
             </div>
 
-            {/* Tabel Rekapitulasi Angka Per Rentang (Khusus tampilan web admin) */}
+            {/* Tabel Rekapitulasi Angka Per Rentang (tampil di preview normal maupun mode fullscreen) */}
+            <div
+              className={`shrink-0 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/50 ${
+                isPresentation ? 'mt-2.5' : 'mt-3'
+              }`}
+            >
+              <table className="w-full border-collapse text-[11px]">
+                <caption className="sr-only">
+                  Rekapitulasi jumlah peserta per rentang nilai untuk {slide.slideTitle}
+                </caption>
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-100 font-medium text-slate-800">
+                    <th scope="col" className="px-2.5 py-1.5 text-left">Sumber (Nilai 0–100)</th>
+                    {presentationCategories.map((kat, cIdx) => {
+                      const isColHovered = !isPresentation && activeSlideHover?.categoryIdx === cIdx;
+                      const isColDrilled = !isPresentation && activeSlideDrill?.categoryIdx === cIdx;
+                      return (
+                        <th
+                          key={kat}
+                          scope="col"
+                          className={`px-2 py-1.5 text-center font-mono transition-colors ${
+                            isColDrilled
+                              ? 'bg-emerald-100 font-bold text-[#0E5A43]'
+                              : isColHovered
+                                ? 'bg-sky-100 text-slate-950'
+                                : ''
+                          }`}
+                        >
+                          {kat}
+                        </th>
+                      );
+                    })}
+                    <th scope="col" className="bg-slate-200/70 px-2.5 py-1.5 text-center font-mono text-slate-900">
+                      Total (peserta)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td className="px-2.5 py-1.5 font-medium text-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 shrink-0 bg-[#ED7D31]" />
+                        <span>{g.labelB}</span>
+                      </div>
+                    </td>
+                    {reversedB.map((val, cIdx) => {
+                      const kat = presentationCategories[cIdx];
+                      const isHovered =
+                        !isPresentation &&
+                        activeSlideHover?.categoryIdx === cIdx &&
+                        activeSlideHover.series === 'B';
+                      const isDrilled =
+                        !isPresentation &&
+                        activeSlideDrill?.categoryIdx === cIdx &&
+                        activeSlideDrill.series === 'B';
+                      return (
+                        <td
+                          key={cIdx}
+                          className={`${isPresentation ? 'px-2 py-1.5' : 'p-0'} text-center font-mono tabular-nums transition-colors ${
+                            isDrilled
+                              ? 'bg-orange-100 font-bold text-slate-950'
+                              : isHovered
+                                ? 'bg-orange-50 font-semibold text-slate-950'
+                                : 'text-slate-800'
+                          }`}
+                        >
+                          {isPresentation ? (
+                            <span>{val}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-pressed={isDrilled}
+                              aria-label={`${g.labelB} rentang ${kat}: ${val} peserta. Klik untuk melihat peserta.`}
+                              onMouseEnter={() =>
+                                setHoveredSlideCell({
+                                  slideKey: slide.key,
+                                  categoryIdx: cIdx,
+                                  series: 'B',
+                                })
+                              }
+                              onMouseLeave={() =>
+                                setHoveredSlideCell((curr) =>
+                                  curr?.slideKey === slide.key ? null : curr
+                                )
+                              }
+                              onFocus={() =>
+                                setHoveredSlideCell({
+                                  slideKey: slide.key,
+                                  categoryIdx: cIdx,
+                                  series: 'B',
+                                })
+                              }
+                              onBlur={() =>
+                                setHoveredSlideCell((curr) =>
+                                  curr?.slideKey === slide.key ? null : curr
+                                )
+                              }
+                              onClick={() =>
+                                setSlideDrilldown((curr) =>
+                                  curr?.slideKey === slide.key &&
+                                  curr.series === 'B' &&
+                                  curr.categoryIdx === cIdx
+                                    ? null
+                                    : { slideKey: slide.key, series: 'B', categoryIdx: cIdx }
+                                )
+                              }
+                              className="h-full w-full px-2 py-1.5 text-center transition hover:bg-orange-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443]"
+                            >
+                              {val}
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="bg-slate-50 px-2.5 py-1.5 text-center font-mono font-semibold text-slate-900 tabular-nums">
+                      {g.totalB}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-2.5 py-1.5 font-medium text-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 shrink-0 bg-[#4472C4]" />
+                        <span>{g.labelA}</span>
+                      </div>
+                    </td>
+                    {reversedA.map((val, cIdx) => {
+                      const kat = presentationCategories[cIdx];
+                      const isHovered =
+                        !isPresentation &&
+                        activeSlideHover?.categoryIdx === cIdx &&
+                        activeSlideHover.series === 'A';
+                      const isDrilled =
+                        !isPresentation &&
+                        activeSlideDrill?.categoryIdx === cIdx &&
+                        activeSlideDrill.series === 'A';
+                      return (
+                        <td
+                          key={cIdx}
+                          className={`${isPresentation ? 'px-2 py-1.5' : 'p-0'} text-center font-mono tabular-nums transition-colors ${
+                            isDrilled
+                              ? 'bg-sky-100 font-bold text-slate-950'
+                              : isHovered
+                                ? 'bg-sky-50 font-semibold text-slate-950'
+                                : 'text-slate-800'
+                          }`}
+                        >
+                          {isPresentation ? (
+                            <span>{val}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-pressed={isDrilled}
+                              aria-label={`${g.labelA} rentang ${kat}: ${val} peserta. Klik untuk melihat peserta.`}
+                              onMouseEnter={() =>
+                                setHoveredSlideCell({
+                                  slideKey: slide.key,
+                                  categoryIdx: cIdx,
+                                  series: 'A',
+                                })
+                              }
+                              onMouseLeave={() =>
+                                setHoveredSlideCell((curr) =>
+                                  curr?.slideKey === slide.key ? null : curr
+                                )
+                              }
+                              onFocus={() =>
+                                setHoveredSlideCell({
+                                  slideKey: slide.key,
+                                  categoryIdx: cIdx,
+                                  series: 'A',
+                                })
+                              }
+                              onBlur={() =>
+                                setHoveredSlideCell((curr) =>
+                                  curr?.slideKey === slide.key ? null : curr
+                                )
+                              }
+                              onClick={() =>
+                                setSlideDrilldown((curr) =>
+                                  curr?.slideKey === slide.key &&
+                                  curr.series === 'A' &&
+                                  curr.categoryIdx === cIdx
+                                    ? null
+                                    : { slideKey: slide.key, series: 'A', categoryIdx: cIdx }
+                                )
+                              }
+                              className="h-full w-full px-2 py-1.5 text-center transition hover:bg-sky-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443]"
+                            >
+                              {val}
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="bg-slate-50 px-2.5 py-1.5 text-center font-mono font-semibold text-slate-900 tabular-nums">
+                      {g.totalA}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
             {!isPresentation && (
               <>
-                <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/50">
-                  <table className="w-full border-collapse text-[11px]">
-                    <caption className="sr-only">
-                      Rekapitulasi jumlah peserta per rentang nilai untuk {slide.slideTitle}
-                    </caption>
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-100 font-medium text-slate-800">
-                        <th scope="col" className="px-2.5 py-1.5 text-left">Sumber (Nilai 0–100)</th>
-                        {presentationCategories.map((kat, cIdx) => {
-                          const isColHovered = activeSlideHover?.categoryIdx === cIdx;
-                          const isColDrilled = activeSlideDrill?.categoryIdx === cIdx;
-                          return (
-                            <th
-                              key={kat}
-                              scope="col"
-                              className={`px-2 py-1.5 text-center font-mono transition-colors ${
-                                isColDrilled
-                                  ? 'bg-emerald-100 font-bold text-[#0E5A43]'
-                                  : isColHovered
-                                    ? 'bg-sky-100 text-slate-950'
-                                    : ''
-                              }`}
-                            >
-                              {kat}
-                            </th>
-                          );
-                        })}
-                        <th scope="col" className="bg-slate-200/70 px-2.5 py-1.5 text-center font-mono text-slate-900">
-                          Total (peserta)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      <tr>
-                        <td className="px-2.5 py-1.5 font-medium text-slate-800">
-                          <div className="flex items-center gap-1.5">
-                            <span className="h-2.5 w-2.5 shrink-0 bg-[#ED7D31]" />
-                            <span>{g.labelB}</span>
-                          </div>
-                        </td>
-                        {reversedB.map((val, cIdx) => {
-                          const kat = presentationCategories[cIdx];
-                          const isHovered =
-                            activeSlideHover?.categoryIdx === cIdx &&
-                            activeSlideHover.series === 'B';
-                          const isDrilled =
-                            activeSlideDrill?.categoryIdx === cIdx &&
-                            activeSlideDrill.series === 'B';
-                          return (
-                            <td
-                              key={cIdx}
-                              className={`p-0 text-center font-mono tabular-nums transition-colors ${
-                                isDrilled
-                                  ? 'bg-orange-100 font-bold text-slate-950'
-                                  : isHovered
-                                    ? 'bg-orange-50 font-semibold text-slate-950'
-                                    : 'text-slate-800'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                aria-pressed={isDrilled}
-                                aria-label={`${g.labelB} rentang ${kat}: ${val} peserta. Klik untuk melihat peserta.`}
-                                onMouseEnter={() =>
-                                  setHoveredSlideCell({
-                                    slideKey: slide.key,
-                                    categoryIdx: cIdx,
-                                    series: 'B',
-                                  })
-                                }
-                                onMouseLeave={() =>
-                                  setHoveredSlideCell((curr) =>
-                                    curr?.slideKey === slide.key ? null : curr
-                                  )
-                                }
-                                onFocus={() =>
-                                  setHoveredSlideCell({
-                                    slideKey: slide.key,
-                                    categoryIdx: cIdx,
-                                    series: 'B',
-                                  })
-                                }
-                                onBlur={() =>
-                                  setHoveredSlideCell((curr) =>
-                                    curr?.slideKey === slide.key ? null : curr
-                                  )
-                                }
-                                onClick={() =>
-                                  setSlideDrilldown((curr) =>
-                                    curr?.slideKey === slide.key &&
-                                    curr.series === 'B' &&
-                                    curr.categoryIdx === cIdx
-                                      ? null
-                                      : { slideKey: slide.key, series: 'B', categoryIdx: cIdx }
-                                  )
-                                }
-                                className="h-full w-full px-2 py-1.5 text-center transition hover:bg-orange-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443]"
-                              >
-                                {val}
-                              </button>
-                            </td>
-                          );
-                        })}
-                        <td className="bg-slate-50 px-2.5 py-1.5 text-center font-mono font-semibold text-slate-900 tabular-nums">
-                          {g.totalB}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-2.5 py-1.5 font-medium text-slate-800">
-                          <div className="flex items-center gap-1.5">
-                            <span className="h-2.5 w-2.5 shrink-0 bg-[#4472C4]" />
-                            <span>{g.labelA}</span>
-                          </div>
-                        </td>
-                        {reversedA.map((val, cIdx) => {
-                          const kat = presentationCategories[cIdx];
-                          const isHovered =
-                            activeSlideHover?.categoryIdx === cIdx &&
-                            activeSlideHover.series === 'A';
-                          const isDrilled =
-                            activeSlideDrill?.categoryIdx === cIdx &&
-                            activeSlideDrill.series === 'A';
-                          return (
-                            <td
-                              key={cIdx}
-                              className={`p-0 text-center font-mono tabular-nums transition-colors ${
-                                isDrilled
-                                  ? 'bg-sky-100 font-bold text-slate-950'
-                                  : isHovered
-                                    ? 'bg-sky-50 font-semibold text-slate-950'
-                                    : 'text-slate-800'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                aria-pressed={isDrilled}
-                                aria-label={`${g.labelA} rentang ${kat}: ${val} peserta. Klik untuk melihat peserta.`}
-                                onMouseEnter={() =>
-                                  setHoveredSlideCell({
-                                    slideKey: slide.key,
-                                    categoryIdx: cIdx,
-                                    series: 'A',
-                                  })
-                                }
-                                onMouseLeave={() =>
-                                  setHoveredSlideCell((curr) =>
-                                    curr?.slideKey === slide.key ? null : curr
-                                  )
-                                }
-                                onFocus={() =>
-                                  setHoveredSlideCell({
-                                    slideKey: slide.key,
-                                    categoryIdx: cIdx,
-                                    series: 'A',
-                                  })
-                                }
-                                onBlur={() =>
-                                  setHoveredSlideCell((curr) =>
-                                    curr?.slideKey === slide.key ? null : curr
-                                  )
-                                }
-                                onClick={() =>
-                                  setSlideDrilldown((curr) =>
-                                    curr?.slideKey === slide.key &&
-                                    curr.series === 'A' &&
-                                    curr.categoryIdx === cIdx
-                                      ? null
-                                      : { slideKey: slide.key, series: 'A', categoryIdx: cIdx }
-                                  )
-                                }
-                                className="h-full w-full px-2 py-1.5 text-center transition hover:bg-sky-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087443]"
-                              >
-                                {val}
-                              </button>
-                            </td>
-                          );
-                        })}
-                        <td className="bg-slate-50 px-2.5 py-1.5 text-center font-mono font-semibold text-slate-900 tabular-nums">
-                          {g.totalA}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
 
                 {/* Panel Ringkas Drilldown Peserta per Rentang (Opsi 2A & no-print) */}
                 {activeSlideDrill && (
@@ -1826,19 +1843,21 @@ export default function KegiatanEksposeClient({
                 />
               </div>
 
-              {!isPresentation && (
-                <div className="mt-4 flex items-center justify-between border-t border-slate-500/25 pt-2 text-[10px] font-normal text-slate-700">
-                  <span>
-                    Sumber:{' '}
-                    {pItem?.sumber === 'ai'
-                      ? 'AI (Gemini)'
-                      : pItem?.sumber === 'manual'
-                      ? 'Diubah manual'
-                      : 'Templat bawaan slide'}
-                  </span>
-                  <span className="font-medium text-zinc-900">BPSDM Jabar</span>
-                </div>
-              )}
+              <div
+                className={`${
+                  isPresentation ? 'mt-3' : 'mt-4'
+                } shrink-0 flex items-center justify-between border-t border-slate-500/25 pt-2 text-[10px] font-normal text-slate-700`}
+              >
+                <span>
+                  Sumber:{' '}
+                  {pItem?.sumber === 'ai'
+                    ? 'AI (Gemini)'
+                    : pItem?.sumber === 'manual'
+                    ? 'Diubah manual'
+                    : 'Templat bawaan slide'}
+                </span>
+                <span className="font-medium text-zinc-900">BPSDM Jabar</span>
+              </div>
             </div>
           </div>
         </div>
@@ -2273,22 +2292,24 @@ export default function KegiatanEksposeClient({
                 );
               })()}
 
-            {!isPresentation && (
-              <div className="mt-4 flex items-center justify-between border-t border-slate-500/25 pt-2 text-[10px] font-normal text-slate-700">
-                <span>
-                  Sumber:{' '}
-                  {kesimpulanItem?.sumber === 'ai'
-                    ? 'AI (Gemini)'
-                    : kesimpulanItem?.sumber === 'manual'
-                    ? 'Diubah manual'
-                    : 'Templat bawaan slide'}
-                </span>
-                <span>
-                  {data?.kegiatan?.penyelenggara || 'BPSDM Provinsi Jawa Barat'} ·{' '}
-                  {new Date().getFullYear()}
-                </span>
-              </div>
-            )}
+            <div
+              className={`${
+                isPresentation ? 'mt-3' : 'mt-4'
+              } shrink-0 flex items-center justify-between border-t border-slate-500/25 pt-2 text-[10px] font-normal text-slate-700`}
+            >
+              <span>
+                Sumber:{' '}
+                {kesimpulanItem?.sumber === 'ai'
+                  ? 'AI (Gemini)'
+                  : kesimpulanItem?.sumber === 'manual'
+                  ? 'Diubah manual'
+                  : 'Templat bawaan slide'}
+              </span>
+              <span>
+                {data?.kegiatan?.penyelenggara || 'BPSDM Provinsi Jawa Barat'} ·{' '}
+                {new Date().getFullYear()}
+              </span>
+            </div>
           </div>
         </div>
       </section>
