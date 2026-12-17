@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-16T03:12:00.803Z",
+  "executedAt": "2026-12-17T06:46:25.934Z",
   "summary": {
     "total": 4,
     "passed": 4,
@@ -12,7 +12,7 @@
       "status": "PASS",
       "ringkasan": "50/50 sel frekuensi (5 grafik x 2 seri x 5 rentang) cocok 100% dengan Form Penilaian; SelisihImport mencatat tepat 28 selisih pada 8 peserta.",
       "detail": {
-        "durationMs": 5413,
+        "durationMs": 19688,
         "importedCount": 30,
         "pesertaBerselisih": 8,
         "selisihCount": 28,
@@ -143,9 +143,9 @@
       "kode": "KP-05",
       "nama": "Uji narasi Grafik 4 (Manfaat Aksi Perubahan) berbasis rekap Form Penilaian via Gemini Live",
       "status": "PASS",
-      "ringkasan": "Gemini Live (models/gemini-3-flash-preview) menghasilkan narasi 4 poin Grafik 4 (sumber='ai') yang cocok 100% dengan rekap Form Penilaian (76-100: Survei 10 vs Wawancara 15; 51-75: Survei 19 vs Wawancara 6).",
+      "ringkasan": "Gemini Live (models/gemini-3-flash-preview) menghasilkan narasi 4 poin Grafik 4 (sumber='ai') yang mencakup seluruh rentang aktif Form Penilaian (76-100: Survei 10 vs Wawancara 15; 51-75: Survei 19 vs Wawancara 6; 26-50: Survei 1 vs Wawancara 7; 1-25: Survei 0 vs Wawancara 1).",
       "detail": {
-        "durationMs": 9046,
+        "durationMs": 6669,
         "sumber": "ai",
         "modelUsed": "models/gemini-3-flash-preview",
         "rekapGrafik4Form": {
@@ -164,24 +164,25 @@
             15
           ]
         },
-        "poin1": "Secara umum, penilaian manfaat Aksi Perubahan terkonsentrasi pada kategori tinggi hingga sangat tinggi, yang menunjukkan bahwa program ini memberikan dampak positif yang signifikan bagi organisasi.",
-        "poin2": "Pada rentang optimal (76-100), hasil wawancara menunjukkan persepsi manfaat yang lebih kuat dengan 15 responden, dibandingkan dengan hasil survei yang mencatat sebanyak 10 responden.",
-        "poin3": "Rentang 51-75 menjadi area paling dominan pada data survei dengan frekuensi mencapai 19 responden, sementara pada data wawancara hanya terdapat 6 responden di rentang tersebut.",
-        "poin4": "Penilaian pada rentang rendah (26-50) tercatat sangat minim baik pada survei maupun wawancara, mengindikasikan konsistensi pandangan bahwa Aksi Perubahan memiliki nilai guna di atas rata-rata."
+        "poin1": "Secara umum, penilaian manfaat aksi perubahan terkonsentrasi pada rentang nilai menengah ke atas (51-100). Terdapat perbedaan pola distribusi antara hasil survei yang cenderung memusat dan hasil wawancara yang lebih tersebar.",
+        "poin2": "Pada rentang optimal (76-100), terdapat 10 responden survei dan 15 responden wawancara yang merasakan manfaat sangat tinggi. Hal ini menunjukkan bahwa persepsi manfaat maksimal lebih banyak terungkap melalui metode penggalian data wawancara.",
+        "poin3": "Rentang 51-75 menjadi kategori paling dominan pada data survei dengan frekuensi mencapai 19 responden, berbanding 6 responden pada wawancara. Mayoritas peserta secara formal menilai manfaat aksi perubahan berada pada level moderat hingga tinggi.",
+        "poin4": "Pada rentang 26-50, tercatat 1 responden survei dan 7 responden wawancara memberikan penilaian. Sementara itu, pada rentang 1-25 terdapat 0 responden survei dan 1 responden wawancara yang memberikan nilai."
       }
     },
     {
       "kode": "KP-06",
       "nama": "Bukti penerimaan narasi valid & penggantian otomatis ke templat resmi ketika 1 angka kunci keliru",
       "status": "PASS",
-      "ringkasan": "Narasi valid diterima (sumber='ai'); penyimpangan 1 angka kunci (6->13, 15->14, atau klaim >30 peserta) ditolak verifikasiHasilAI dan otomatis diganti templat cadangan resmi (sumber='template') dengan 4 angka kunci akurat.",
+      "ringkasan": "Narasi valid diterima (sumber='ai'); penyimpangan 1 angka kunci (6->13, 15->14), penghilangan angka rentang rendah (26-50/1-25), atau klaim >30 peserta ditolak verifikasiHasilAI dan otomatis diganti templat cadangan resmi (sumber='template') dengan seluruh rentang akurat.",
       "detail": {
-        "durationMs": 6,
+        "durationMs": 4,
         "unitVerification": {
           "validAccepted": true,
           "corrupted_6_to_13_rejected": true,
           "corrupted_15_to_14_rejected": true,
-          "overTotal_35_rejected": true
+          "overTotal_35_rejected": true,
+          "missingLowerBands_rejected": true
         },
         "pipelineAcceptedCase": {
           "sumber": "ai",
@@ -190,10 +191,10 @@
         "pipelineFallbackCase": {
           "sumber": "template",
           "fallbackReason": "Hasil Gemini (models/gemini-3.5-flash) tidak lolos verifikasi angka/struktur",
-          "replacedPoin1": "Penilaian terhadap manfaat aksi perubahan antara hasil survei dan wawancara.",
+          "replacedPoin1": "Penilaian terhadap manfaat aksi perubahan antara hasil survei dan wawancara pada seluruh rentang capaian.",
           "replacedPoin2": "Rentang Optimal (76-100%): Hasil wawancara (15 orang) dibanding hasil survei (10 orang).",
-          "replacedPoin3": "Rentang Dominan (76-100%): Hasil survei (10 orang) dibanding hasil wawancara (15 orang).",
-          "replacedPoin4": "Rentang Menengah & Rendah: Pada 51-75% tercatat 19 survei dan 6 wawancara; pada 26-50% tercatat 1 survei dan 7 wawancara."
+          "replacedPoin3": "Rentang Dominan (51-75%): Hasil survei (19 orang) dibanding hasil wawancara (6 orang).",
+          "replacedPoin4": "Rentang Rendah (26-50%): Hasil survei (1 orang) dibanding hasil wawancara (7 orang). Pada rentang 1-25% tercatat 0 orang pada hasil survei dan 1 orang pada hasil wawancara."
         }
       }
     },
@@ -201,9 +202,9 @@
       "kode": "KP-15",
       "nama": "Verifikasi ambang 80%, antrean AiJob, pembatalan, pembersihan identitas (PII), & pengelompokan tema",
       "status": "PASS",
-      "ringkasan": "Ambang 80% terverifikasi (70% blocked/400, 80% warning/diizinkan); antrean 6 job -> deduplikasi 0 duplikat -> 1 diproses done -> 5 dibatalkan; PII scrubbing menghapus NIP/NIK/email/HP/nama; pengelompokan tema menghasilkan 6 tema terverifikasi (sumber='ai', model='models/gemini-3-flash-preview') dari 56 catatan.",
+      "ringkasan": "Ambang 80% terverifikasi (70% blocked/400, 80% warning/diizinkan); antrean 6 job -> deduplikasi 0 duplikat -> 1 diproses done -> 5 dibatalkan; PII scrubbing menghapus NIP/NIK/email/HP/nama; pengelompokan tema menghasilkan 6 tema terverifikasi (sumber='ai', model='models/gemini-3.5-flash-lite') dari 56 catatan.",
       "detail": {
-        "durationMs": 29470,
+        "durationMs": 27634,
         "ambang80": {
           "sim0Pct": "blocked",
           "sim76_7Pct": "blocked",
@@ -242,40 +243,40 @@
         "pengelompokanTema": {
           "kategori": "kendala_survei",
           "sumber": "ai",
-          "modelUsed": "models/gemini-3-flash-preview",
+          "modelUsed": "models/gemini-3.5-flash-lite",
           "totalTeks": 56,
           "jumlahTema": 6,
           "hallucinatedTokenT999Rejected": true,
           "daftarTema": [
             {
-              "namaTema": "Tidak Ada Kendala atau Berjalan Lancar",
+              "namaTema": "Tidak Ada Kendala",
               "jumlah": 19,
               "jumlahPeserta": 12
             },
             {
-              "namaTema": "Keterbatasan Sarana, Prasarana, dan Sistem Teknologi",
-              "jumlah": 12,
+              "namaTema": "Keterbatasan Sumber Daya Manusia dan Budaya Kerja",
+              "jumlah": 11,
               "jumlahPeserta": 9
             },
             {
-              "namaTema": "Kualitas dan Kuantitas Sumber Daya Manusia",
+              "namaTema": "Sarana, Prasarana, dan Anggaran",
               "jumlah": 8,
-              "jumlahPeserta": 7
+              "jumlahPeserta": 6
             },
             {
-              "namaTema": "Dinamika Organisasi dan Faktor Eksternal",
+              "namaTema": "Kendala Teknis Aplikasi dan Sistem Digital",
               "jumlah": 7,
               "jumlahPeserta": 5
             },
             {
-              "namaTema": "Keterbatasan Anggaran dan Manajemen Waktu",
-              "jumlah": 5,
-              "jumlahPeserta": 4
+              "namaTema": "Perubahan Kelembagaan dan Faktor Eksternal",
+              "jumlah": 7,
+              "jumlahPeserta": 6
             },
             {
-              "namaTema": "Sosialisasi dan Dukungan Stakeholder Eksternal",
-              "jumlah": 5,
-              "jumlahPeserta": 4
+              "namaTema": "Pemahaman Masyarakat dan Sosialisasi",
+              "jumlah": 4,
+              "jumlahPeserta": 3
             }
           ]
         }

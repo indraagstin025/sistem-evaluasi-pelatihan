@@ -247,6 +247,7 @@ export function hitungPolaSelisihAgregat(
   const totalPeserta = listPeserta.length;
   let sumL = 0;
   let countL = 0;
+  let sumLPair = 0;
   let sumM = 0;
   let countM = 0;
   let sumDiff = 0;
@@ -278,6 +279,7 @@ export function hitungPolaSelisihAgregat(
     }
 
     if (hasL && hasM) {
+      sumLPair += l;
       const diff = isValidNumber(p.hasil?.selisih) ? p.hasil!.selisih! : m - l;
       sumDiff += diff;
       countPair += 1;
@@ -297,6 +299,7 @@ export function hitungPolaSelisihAgregat(
     totalValidWawancara: countM,
     totalBerpasangan: countPair,
     rataSurveiL: countL > 0 ? Number((sumL / countL).toFixed(2)) : null,
+    rataSurveiLBerpasangan: countPair > 0 ? Number((sumLPair / countPair).toFixed(2)) : null,
     rataWawancaraM: countM > 0 ? Number((sumM / countM).toFixed(2)) : null,
     rataSelisih: countPair > 0 ? Number((sumDiff / countPair).toFixed(2)) : null,
     surveiJauhLebihTinggi,
@@ -308,15 +311,26 @@ export function hitungPolaSelisihAgregat(
 }
 
 export function ringkasPolaSelisihUntukAi(stats: SelisihAgregatSummary): string {
-  const avgL = stats.rataSurveiL !== null ? stats.rataSurveiL.toFixed(1) : '-';
-  const avgM = stats.rataWawancaraM !== null ? stats.rataWawancaraM.toFixed(1) : '-';
+  const avgL = stats.rataSurveiL !== null ? stats.rataSurveiL.toFixed(2) : '-';
+  const avgLPair =
+    stats.rataSurveiLBerpasangan !== null && stats.rataSurveiLBerpasangan !== undefined
+      ? stats.rataSurveiLBerpasangan.toFixed(2)
+      : avgL;
+  const avgM = stats.rataWawancaraM !== null ? stats.rataWawancaraM.toFixed(2) : '-';
   const avgDiff =
     stats.rataSelisih !== null
-      ? `${stats.rataSelisih > 0 ? '+' : ''}${stats.rataSelisih.toFixed(1)}`
+      ? `${stats.rataSelisih > 0 ? '+' : ''}${stats.rataSelisih.toFixed(2)}`
       : '-';
 
+  const summaryLine =
+    stats.totalValidSurvei !== stats.totalBerpasangan &&
+    stats.rataSurveiLBerpasangan !== null &&
+    stats.rataSurveiLBerpasangan !== undefined
+      ? `- Rata-rata Survei (L): ${avgL} (seluruh N=${stats.totalValidSurvei} responden survei), atau ${avgLPair} khusus pada N=${stats.totalBerpasangan} peserta berpasangan lengkap; Rata-rata Wawancara (M): ${avgM} (N=${stats.totalValidWawancara}); Rata-rata selisih berpasangan (M - L pada N=${stats.totalBerpasangan}): ${avgDiff} poin (dihitung dari ${avgM} - ${avgLPair}).`
+      : `- Rata-rata Survei (L): ${avgL} (N=${stats.totalValidSurvei}); Rata-rata Wawancara (M): ${avgM} (N=${stats.totalValidWawancara}); Rata-rata selisih (M - L): ${avgDiff} poin.`;
+
   return [
-    `- Rata-rata Survei (L): ${avgL} (N=${stats.totalValidSurvei}); Rata-rata Wawancara (M): ${avgM} (N=${stats.totalValidWawancara}); Rata-rata selisih (M - L): ${avgDiff} poin.`,
+    summaryLine,
     `- Pola kesenjangan (dari ${stats.totalBerpasangan} peserta berpasangan): ${stats.surveiJauhLebihTinggi} peserta skor survei jauh lebih tinggi dari wawancara (L - M > 15), ${stats.wawancaraJauhLebihTinggi} peserta wawancara jauh lebih tinggi (M - L > 15), dan ${stats.selaras} peserta relatif selaras (|M - L| <= 15).`,
     `- Kelompok prioritas perhatian: ${stats.skorWawancaraRendah} peserta memiliki skor wawancara rendah (< 51), dan ${stats.wawancaraKosong} peserta belum memiliki nilai wawancara.`,
   ].join('\n');

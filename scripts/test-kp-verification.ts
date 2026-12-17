@@ -254,7 +254,7 @@ async function main() {
           'Narasi Gemini Grafik 4 wajib lolos verifikasiHasilAI berbasis Form Penilaian'
         );
 
-        // Pastikan ke-4 angka kunci Form Penilaian hadir di teks narasi
+        // Pastikan ke-4 angka kunci (76-100 & 51-75) serta angka rentang rendah (26-50 & 1-25) hadir di narasi Grafik 4
         for (const num of [10, 15, 19, 6]) {
           assert.match(
             item.teksLengkap,
@@ -262,6 +262,21 @@ async function main() {
             `Angka kunci Form Penilaian (${num}) harus disebut di narasi Grafik 4`
           );
         }
+        assert.match(
+          item.poin4,
+          /\b1\b/,
+          'Poin 4 Grafik 4 wajib menyebut angka 1 (survei 26-50 / wawancara 1-25)'
+        );
+        assert.match(
+          item.poin4,
+          /\b7\b/,
+          'Poin 4 Grafik 4 wajib menyebut angka 7 (wawancara 26-50)'
+        );
+        assert.match(
+          item.poin4,
+          /1[\s–-]25/,
+          'Poin 4 Grafik 4 wajib menyebut rentang 1-25 secara eksplisit'
+        );
         assert.doesNotMatch(
           item.teksLengkap,
           /\b13\b/,
@@ -269,7 +284,7 @@ async function main() {
         );
 
         return {
-          ringkasan: `Gemini Live (${execMeta.modelUsed}) menghasilkan narasi 4 poin Grafik 4 (sumber='ai') yang cocok 100% dengan rekap Form Penilaian (76-100: Survei 10 vs Wawancara 15; 51-75: Survei 19 vs Wawancara 6).`,
+          ringkasan: `Gemini Live (${execMeta.modelUsed}) menghasilkan narasi 4 poin Grafik 4 (sumber='ai') yang mencakup seluruh rentang aktif Form Penilaian (76-100: Survei 10 vs Wawancara 15; 51-75: Survei 19 vs Wawancara 6; 26-50: Survei 1 vs Wawancara 7; 1-25: Survei 0 vs Wawancara 1).`,
           detail: {
             sumber: item.sumber,
             modelUsed: execMeta.modelUsed,
@@ -336,6 +351,17 @@ async function main() {
           'Narasi yang mengklaim 35 peserta (> 30) wajib DITOLAK'
         );
 
+        // Poin 4 melewatkan angka rentang rendah (26-50 & 1-25) -> wajib DITOLAK
+        const missingLowerBands = validText.replace(
+          validPayload.poin4,
+          'Penilaian pada rentang rendah (26-50) tercatat sangat minim baik pada survei maupun wawancara.'
+        );
+        assert.equal(
+          verifikasiHasilAI(missingLowerBands, g4, 30),
+          false,
+          'Narasi yang tidak mencantumkan angka rentang 26-50 dan 1-25 wajib DITOLAK'
+        );
+
         // 2) Fault-injection penuh pada buatPembahasanGrafikWithMeta (intercept global fetch)
         const originalFetch = globalThis.fetch;
         const makeMockGeminiResponse = (jsonObj: Record<string, string>) =>
@@ -385,19 +411,30 @@ async function main() {
             /\b13\b/,
             'Templat pengganti tidak boleh memuat angka salah 13'
           );
+          assert.match(
+            replacedMeta.item.poin3,
+            /51[\s–-]75/,
+            'Templat Grafik 4 poin 3 harus menampilkan rentang 51-75 (tidak duplikat 76-100)'
+          );
+          assert.match(
+            replacedMeta.item.poin4,
+            /1[\s–-]25/,
+            'Templat Grafik 4 poin 4 harus mencantumkan rentang 1-25'
+          );
         } finally {
           globalThis.fetch = originalFetch;
         }
 
         return {
           ringkasan:
-            "Narasi valid diterima (sumber='ai'); penyimpangan 1 angka kunci (6->13, 15->14, atau klaim >30 peserta) ditolak verifikasiHasilAI dan otomatis diganti templat cadangan resmi (sumber='template') dengan 4 angka kunci akurat.",
+            "Narasi valid diterima (sumber='ai'); penyimpangan 1 angka kunci (6->13, 15->14), penghilangan angka rentang rendah (26-50/1-25), atau klaim >30 peserta ditolak verifikasiHasilAI dan otomatis diganti templat cadangan resmi (sumber='template') dengan seluruh rentang akurat.",
           detail: {
             unitVerification: {
               validAccepted: true,
               corrupted_6_to_13_rejected: true,
               corrupted_15_to_14_rejected: true,
               overTotal_35_rejected: true,
+              missingLowerBands_rejected: true,
             },
             pipelineAcceptedCase: {
               sumber: acceptedMeta.item.sumber,

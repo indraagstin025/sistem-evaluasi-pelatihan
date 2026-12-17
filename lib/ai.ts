@@ -34,6 +34,7 @@ export interface SelisihAgregatSummary {
   totalValidWawancara: number;
   totalBerpasangan: number;
   rataSurveiL: number | null;
+  rataSurveiLBerpasangan?: number | null;
   rataWawancaraM: number | null;
   rataSelisih: number | null; // M - L
   surveiJauhLebihTinggi: number; // L - M > 15
@@ -69,11 +70,11 @@ export interface KesimpulanContext {
 
 function ringkasRentangDominan(dataA: number[], dataB: number[]) {
   const labels = ['0%', '1-25%', '26-50%', '51-75%', '76-100%'];
-  let bestIdx = 4;
+  let bestIdx = 3;
   let bestTotal = -1;
   for (let i = 0; i < 5; i++) {
     const sum = (dataA[i] ?? 0) + (dataB[i] ?? 0);
-    if (sum >= bestTotal) {
+    if (sum > bestTotal) {
       bestTotal = sum;
       bestIdx = i;
     }
@@ -103,10 +104,25 @@ export function generatePembahasanTemplate(
   const a2 = dataA[2] ?? 0;
   const a3 = dataA[3] ?? 0;
   const a4 = dataA[4] ?? 0;
+  const b0 = dataB[0] ?? 0;
+  const b1 = dataB[1] ?? 0;
   const b2 = dataB[2] ?? 0;
   const b3 = dataB[3] ?? 0;
   const b4 = dataB[4] ?? 0;
   const dom = ringkasRentangDominan(dataA, dataB);
+
+  const formatRentangRendah = (labelA: string, labelB: string): string => {
+    const base = `Rentang Rendah (26-50%): ${labelA} (${a2} orang) dibanding ${labelB} (${b2} orang).`;
+    if (a1 > 0 || b1 > 0 || a0 > 0 || b0 > 0) {
+      const extra1_25 = ` Pada rentang 1-25% tercatat ${a1} orang pada ${labelA.toLowerCase()} dan ${b1} orang pada ${labelB.toLowerCase()}.`;
+      const extra0 =
+        a0 > 0 || b0 > 0
+          ? ` Pada nilai 0 tercatat ${a0} orang pada ${labelA.toLowerCase()} dan ${b0} orang pada ${labelB.toLowerCase()}.`
+          : '';
+      return `${base}${extra1_25}${extra0}`;
+    }
+    return `${base} Pada rentang 1-25% tidak tercatat peserta pada kedua kategori.`;
+  };
 
   let poin1 = '';
   let poin2 = '';
@@ -131,46 +147,46 @@ export function generatePembahasanTemplate(
     case 'grafik1':
       // Slide 5 PPT: Perbandingan Capaian Jangka Menengah dengan Jangka Panjang (Hasil wawancara)
       judul = 'Perbandingan Capaian Jangka Menengah dengan Jangka Panjang (Hasil wawancara)';
-      poin1 = `Distribusi capaian Rencana Aksi jangka menengah dan jangka panjang berdasarkan hasil wawancara.`;
-      poin2 = `Sebanyak ${a4} orang mencapai capaian jangka menengah di atas 75%, sedangkan pada jangka panjang tercatat ${b4} orang.`;
-      poin3 = `Selain itu, ${a3} orang berada pada kategori 51–75% untuk jangka menengah, dan ${a2 + a1 + a0} orang berada pada rentang <= 50%.`;
-      poin4 = `Secara keseluruhan, ringkasan ini dihitung langsung dari data valid yang tersimpan di database.`;
+      poin1 = `Distribusi capaian Rencana Aksi jangka menengah dan jangka panjang berdasarkan hasil wawancara (rentang terbesar pada ${dom.label}).`;
+      poin2 = `Rentang Optimal (76-100%): Jangka menengah tercatat ${a4} orang, sedangkan jangka panjang tercatat ${b4} orang.`;
+      poin3 = `Rentang Dominan (51-75%): Jangka menengah tercatat ${a3} orang, sedangkan jangka panjang tercatat ${b3} orang.`;
+      poin4 = formatRentangRendah('Jangka menengah', 'jangka panjang');
       break;
 
     case 'grafik2':
       // Slide 6 PPT: Target Aksi Perubahan Dalam Jangka Panjang Tercapai
       judul = 'Target Aksi Perubahan Dalam Jangka Panjang Tercapai';
-      poin1 = `Perbandingan capaian target aksi perubahan jangka panjang antara hasil survei dan hasil wawancara.`;
-      poin2 = `Di rentang 76-100%: Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
-      poin3 = `Di rentang 51-75%: Hasil survei (${a3} orang) dibanding hasil wawancara (${b3} orang).`;
-      poin4 = `Di rentang 26-50%: Hasil survei (${a2} orang) dibanding hasil wawancara (${b2} orang). Di rentang 1-25%: tercatat ${a1} orang pada survei dan ${dataB[1] ?? 0} orang pada wawancara.`;
+      poin1 = `Perbandingan capaian target aksi perubahan jangka panjang antara hasil survei dan hasil wawancara (rentang terbesar pada ${dom.label}).`;
+      poin2 = `Rentang Optimal (76-100%): Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
+      poin3 = `Rentang Dominan (51-75%): Hasil survei (${a3} orang) dibanding hasil wawancara (${b3} orang).`;
+      poin4 = formatRentangRendah('Hasil survei', 'hasil wawancara');
       break;
 
     case 'grafik3':
       // Slide 7 PPT: Seluruh Tujuan Aksi Perubahan Dapat Tercapai
       judul = 'Seluruh Tujuan Aksi Perubahan Dapat Tercapai';
-      poin1 = `Sebaran pencapaian seluruh tujuan aksi perubahan antara hasil survei dan wawancara.`;
-      poin2 = `Rentang Dominan (${dom.label}): Hasil survei (${dom.a} orang) dibanding hasil wawancara (${dom.b} orang).`;
-      poin3 = `Rentang Optimal (76-100%): Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
-      poin4 = `Rentang Menengah & Rendah: Pada 51-75% tercatat ${a3} survei dan ${b3} wawancara; pada 26-50% tercatat ${a2} survei dan ${b2} wawancara.`;
+      poin1 = `Sebaran pencapaian seluruh tujuan aksi perubahan antara hasil survei dan wawancara (rentang terbesar pada ${dom.label}).`;
+      poin2 = `Rentang Optimal (76-100%): Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
+      poin3 = `Rentang Dominan (51-75%): Hasil survei (${a3} orang) dibanding hasil wawancara (${b3} orang).`;
+      poin4 = formatRentangRendah('Hasil survei', 'hasil wawancara');
       break;
 
     case 'grafik4':
       // Slide 8 PPT: Manfaat Aksi Perubahan
       judul = 'Manfaat Aksi Perubahan';
-      poin1 = `Penilaian terhadap manfaat aksi perubahan antara hasil survei dan wawancara.`;
+      poin1 = `Penilaian terhadap manfaat aksi perubahan antara hasil survei dan wawancara pada seluruh rentang capaian.`;
       poin2 = `Rentang Optimal (76-100%): Hasil wawancara (${b4} orang) dibanding hasil survei (${a4} orang).`;
-      poin3 = `Rentang Dominan (${dom.label}): Hasil survei (${dom.a} orang) dibanding hasil wawancara (${dom.b} orang).`;
-      poin4 = `Rentang Menengah & Rendah: Pada 51-75% tercatat ${a3} survei dan ${b3} wawancara; pada 26-50% tercatat ${a2} survei dan ${b2} wawancara.`;
+      poin3 = `Rentang Dominan (51-75%): Hasil survei (${a3} orang) dibanding hasil wawancara (${b3} orang).`;
+      poin4 = formatRentangRendah('Hasil survei', 'hasil wawancara');
       break;
 
     case 'grafik5':
       // Slide 9 PPT: Nilai Keseluruhan
       judul = 'Nilai Keseluruhan';
-      poin1 = `Rekapitulasi nilai keseluruhan antara rata-rata survei (L) dan wawancara (M).`;
-      poin2 = `Rentang Dominan (${dom.label}): Hasil wawancara (${dom.b} orang) dibanding hasil survei (${dom.a} orang).`;
-      poin3 = `Rentang Optimal (76-100%): Hasil survei (${a4} orang) dibanding hasil wawancara (${b4} orang).`;
-      poin4 = `Rentang Menengah & Rendah: Pada 51-75% tercatat ${a3} survei dan ${b3} wawancara; pada 26-50% tercatat ${a2} survei dan ${b2} wawancara.`;
+      poin1 = `Rekapitulasi nilai keseluruhan antara rata-rata survei (L) dan wawancara (M) (rentang terbesar pada ${dom.label}).`;
+      poin2 = `Rentang Optimal (76-100%): Hasil survei (${a4} orang) dibanding hasil wawancara (${b4} orang).`;
+      poin3 = `Rentang Dominan (51-75%): Hasil survei (${a3} orang) dibanding hasil wawancara (${b3} orang).`;
+      poin4 = formatRentangRendah('Hasil survei', 'hasil wawancara');
       break;
 
     case 'kesimpulan':
@@ -195,9 +211,25 @@ export function generatePembahasanTemplate(
           : `Evaluasi pasca pelatihan telah mencakup ${total} peserta terdaftar berdasarkan data survei dan wawancara yang tersimpan di sistem.${evSuffix}`;
 
         if (sel) {
-          const avgLStr = sel.rataSurveiL !== null ? sel.rataSurveiL.toFixed(1) : '-';
-          const avgMStr = sel.rataWawancaraM !== null ? sel.rataWawancaraM.toFixed(1) : '-';
-          poin2 = `Perbandingan rata-rata survei (${avgLStr}) terhadap wawancara (${avgMStr}) menunjukkan ${sel.surveiJauhLebihTinggi} peserta memiliki skor survei jauh lebih tinggi dari wawancara (selisih > 15 poin), ${sel.skorWawancaraRendah} peserta berada pada skor wawancara rendah (< 51), dan ${sel.wawancaraKosong} peserta belum memiliki nilai wawancara.`;
+          const avgLStr = sel.rataSurveiL !== null ? sel.rataSurveiL.toFixed(2).replace('.', ',') : '-';
+          const avgLPairStr =
+            sel.rataSurveiLBerpasangan !== null && sel.rataSurveiLBerpasangan !== undefined
+              ? sel.rataSurveiLBerpasangan.toFixed(2).replace('.', ',')
+              : avgLStr;
+          const avgMStr = sel.rataWawancaraM !== null ? sel.rataWawancaraM.toFixed(2).replace('.', ',') : '-';
+          const avgDiffStr =
+            sel.rataSelisih !== null
+              ? `${sel.rataSelisih > 0 ? '+' : ''}${sel.rataSelisih.toFixed(2).replace('.', ',')}`
+              : null;
+          const pairDetail =
+            sel.totalValidSurvei !== sel.totalBerpasangan &&
+            sel.rataSurveiLBerpasangan !== null &&
+            sel.rataSurveiLBerpasangan !== undefined
+              ? ` (atau ${avgLPairStr} pada ${sel.totalBerpasangan} peserta berpasangan lengkap${avgDiffStr ? `, selisih rata-rata ${avgDiffStr} poin` : ''})`
+              : avgDiffStr
+                ? ` (selisih rata-rata ${avgDiffStr} poin)`
+                : '';
+          poin2 = `Perbandingan rata-rata survei seluruh peserta sebesar ${avgLStr}${pairDetail} terhadap rata-rata wawancara sebesar ${avgMStr} menunjukkan ${sel.surveiJauhLebihTinggi} peserta memiliki skor survei jauh lebih tinggi dari wawancara (selisih > 15 poin), ${sel.skorWawancaraRendah} peserta berada pada skor wawancara rendah (< 51), dan ${sel.wawancaraKosong} peserta belum memiliki nilai wawancara.`;
         } else {
           poin2 = `Masih terdapat perbedaan sebaran capaian antara persepsi survei alumni dan hasil verifikasi wawancara evaluator yang perlu ditindaklanjuti secara terukur.`;
         }
@@ -336,20 +368,49 @@ export function verifikasiHasilAI(
     return false;
   }
 
-  const checkKeyNumber = (val: number): boolean => {
+  const checkKeyNumberIn = (target: string, val: number): boolean => {
     if (val === 0) {
-      return /\b0\b|tidak ada|nihil|nol/i.test(teks);
+      return /\b0\b|tidak ada|nihil|nol/i.test(target);
     }
-    return new RegExp(`\\b${val}\\b`).test(teks);
+    return new RegExp(`\\b${val}\\b`).test(target);
   };
 
   const optA = rekap.dataA[4] ?? 0;
   const optB = rekap.dataB[4] ?? 0;
   const domA = rekap.dataA[3] ?? 0;
   const domB = rekap.dataB[3] ?? 0;
+  const lowA = rekap.dataA[2] ?? 0;
+  const lowB = rekap.dataB[2] ?? 0;
+  const veryLowA = rekap.dataA[1] ?? 0;
+  const veryLowB = rekap.dataB[1] ?? 0;
 
-  if (!checkKeyNumber(optA) || !checkKeyNumber(optB) || !checkKeyNumber(domA) || !checkKeyNumber(domB)) {
+  if (
+    !checkKeyNumberIn(teks, optA) ||
+    !checkKeyNumberIn(teks, optB) ||
+    !checkKeyNumberIn(teks, domA) ||
+    !checkKeyNumberIn(teks, domB)
+  ) {
     return false;
+  }
+
+  // Verifikasi rentang rendah (26-50) dan sangat rendah (1-25) pada poin ke-4
+  const poin4Text = sections[3] || '';
+  if (lowA > 0 && !checkKeyNumberIn(poin4Text, lowA)) {
+    return false;
+  }
+  if (lowB > 0 && !checkKeyNumberIn(poin4Text, lowB)) {
+    return false;
+  }
+  if (veryLowA > 0 || veryLowB > 0) {
+    if (!/1[\s–-]25/.test(poin4Text)) {
+      return false;
+    }
+    if (veryLowA > 0 && !checkKeyNumberIn(poin4Text, veryLowA)) {
+      return false;
+    }
+    if (veryLowB > 0 && !checkKeyNumberIn(poin4Text, veryLowB)) {
+      return false;
+    }
   }
 
   const maxTotal = Math.max(
@@ -845,6 +906,7 @@ ${ringkasanTeks}${selisihContextBlock}${surveyContextBlock}${konfirmasiContextBl
 
 ATURAN WAJIB:
 - Seluruh angka yang disebut WAJIB persis sama dengan data di atas (jangan mengarang angka di luar data dan jangan menyebut nama/NIP).
+- Bila jumlah responden survei (N) berbeda dengan jumlah peserta berpasangan lengkap, bedakan dengan jelas rata-rata survei seluruh peserta dan rata-rata survei pada peserta berpasangan lengkap sehingga perhitungan selisih (M − L) konsisten secara aritmetika.
 - DILARANG membuat janji hasil pasti (jangan pakai frasa "pasti meningkat", "dijamin berhasil", "dipastikan optimal", "menjamin kenaikan", atau "tercapai 100%"). Gunakan bahasa rekomendasi kebijakan yang realistis dan berbasis bukti.
 
 Susunlah narasi resmi Slide 6 (Kesimpulan & Rekomendasi):
@@ -902,6 +964,13 @@ Format balasan wajib JSON:
     ? `\nCatatan Data Status Konfirmasi Wawancara Terkait (Data Aktual Database):\n${konfirmasiSummary}\n(Jangan mengarang angka di luar data di atas.)\n`
     : '';
 
+  const hasVeryLow = (rekap.dataA[1] ?? 0) > 0 || (rekap.dataB[1] ?? 0) > 0;
+  const poin4Rule = `Poin 4: Rentang Rendah (26-50) — wajib sebutkan angka eksplisit ${rekap.dataA[2]} (${rekap.labelA}) dan ${rekap.dataB[2]} (${rekap.labelB})${
+    hasVeryLow
+      ? `, serta wajib sebutkan pula rentang 1-25 dengan angka eksplisit ${rekap.dataA[1]} (${rekap.labelA}) dan ${rekap.dataB[1]} (${rekap.labelB})`
+      : ''
+  }. Hindari frasa kualitatif yang tidak sesuai proporsi (misalnya jangan menyebut "sangat minim" jika ada 5 peserta atau lebih pada rentang rendah).`;
+
   const promptGrafik = `Anda adalah analis evaluasi pasca pelatihan di BPSDM Provinsi Jawa Barat.
 Tugas Anda adalah menulis narasi Pembahasan 4 poin gaya slide ekspose resmi untuk grafik berikut:
 
@@ -909,13 +978,13 @@ Judul: "${rekap.judul}"
 Data ${rekap.labelA}: [Rentang 0: ${rekap.dataA[0]}, Rentang 1-25: ${rekap.dataA[1]}, Rentang 26-50: ${rekap.dataA[2]}, Rentang 51-75: ${rekap.dataA[3]}, Rentang 76-100: ${rekap.dataA[4]}]
 Data ${rekap.labelB}: [Rentang 0: ${rekap.dataB[0]}, Rentang 1-25: ${rekap.dataB[1]}, Rentang 26-50: ${rekap.dataB[2]}, Rentang 51-75: ${rekap.dataB[3]}, Rentang 76-100: ${rekap.dataB[4]}]
 ${konfirmasiBlock}
-Wajib susun tepat 4 poin berurutan dan akurat:
+Wajib susun tepat 4 poin ringkas (maksimal 2 kalimat per poin), berurutan, dan akurat:
 Poin 1: Konsentrasi penilaian secara umum.
 Poin 2: Rentang Optimal (76-100) — wajib sebutkan angka ${rekap.dataA[4]} dan ${rekap.dataB[4]}.
 Poin 3: Rentang Dominan (51-75) — wajib sebutkan angka ${rekap.dataA[3]} dan ${rekap.dataB[3]}.
-Poin 4: Rentang Rendah (26-50)${konfirmasiSummary ? ' disertai ringkasan singkat status konfirmasi wawancara aktual di atas (tanpa mengarang angka)' : ''}.${
+${poin4Rule}${
     konfirmasiSummary
-      ? '\nTambahkan juga field "catatanKonfirmasi": 1 kalimat bahasa Indonesia yang natural dan mudah dimengerti merangkum angka aktual YA, TIDAK, dan Belum Konfirmasi dari data konfirmasi di atas (tanpa perhitungan persentase dan tanpa mengarang angka).'
+      ? '\nPENTING: JANGAN mengulang rincian status konfirmasi wawancara (YA/TIDAK/Belum Konfirmasi) di dalam poin1–poin4 karena status konfirmasi ditampilkan pada kotak terpisah.\nTambahkan field "catatanKonfirmasi": 1 kalimat bahasa Indonesia yang natural dan mudah dimengerti merangkum angka aktual YA, TIDAK, dan Belum Konfirmasi dari data konfirmasi di atas (tanpa perhitungan persentase dan tanpa mengarang angka).'
       : ''
   }
 

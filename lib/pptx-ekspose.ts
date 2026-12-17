@@ -74,15 +74,47 @@ function addSlideHeader(
   }
 }
 
-function computeBoxTypography(items: string[], maxCharsNormal = 620, maxCharsCompact = 880) {
+function computeFitTypography(
+  items: string[],
+  boxW: number,
+  boxH: number,
+  maxCharsNormal = 620,
+  maxCharsCompact = 880
+) {
+  const tiers = [
+    { fontSize: 12.5, paraSpaceAfter: 8, lineSpacingMultiple: 1.15 },
+    { fontSize: 11.5, paraSpaceAfter: 6, lineSpacingMultiple: 1.13 },
+    { fontSize: 10.5, paraSpaceAfter: 5, lineSpacingMultiple: 1.11 },
+    { fontSize: 9.5, paraSpaceAfter: 4, lineSpacingMultiple: 1.09 },
+    { fontSize: 8.8, paraSpaceAfter: 3, lineSpacingMultiple: 1.07 },
+  ];
+
   const totalChars = items.reduce((sum, line) => sum + line.length, 0);
-  if (totalChars > maxCharsCompact) {
-    return { fontSize: 10.5, paraSpaceAfter: 4 };
+  const usableW = Math.max(1.5, boxW - 0.36);
+
+  for (const tier of tiers) {
+    if (tier.fontSize === 12.5 && totalChars > maxCharsNormal) continue;
+    if (tier.fontSize === 11.5 && totalChars > maxCharsCompact) continue;
+
+    // Perkiraan konservatif lebar huruf rata-rata Calibri (~0.52 * pt) agar tidak pernah meluber ke kotak konfirmasi
+    const charsPerLine = Math.max(18, Math.floor((usableW * 72) / (tier.fontSize * 0.52)));
+    let totalLines = 0;
+    for (const rawItem of items) {
+      const subLines = rawItem.split(/\r?\n/);
+      for (const sub of subLines) {
+        totalLines += Math.max(1, Math.ceil(sub.trim().length / charsPerLine));
+      }
+    }
+
+    const lineH = (tier.fontSize * tier.lineSpacingMultiple) / 72;
+    const paraGap = (items.length * tier.paraSpaceAfter) / 72;
+    const estimatedH = totalLines * lineH + paraGap + 0.16;
+    if (estimatedH <= boxH) {
+      return tier;
+    }
   }
-  if (totalChars > maxCharsNormal) {
-    return { fontSize: 11.5, paraSpaceAfter: 6 };
-  }
-  return { fontSize: 12.5, paraSpaceAfter: 8 };
+
+  return tiers[tiers.length - 1];
 }
 
 function buildListTextProps(
@@ -186,11 +218,11 @@ function addStyledNarrativePanel(
     konfLines.length === 0
       ? 0
       : totalKonfChars > 260
-        ? 1.24
+        ? 1.28
         : totalKonfChars > 150
-          ? 0.96
-          : 0.72;
-  const bodyH = konfLines.length > 0 ? Math.max(2.1, totalBodyH - noteH - 0.1) : totalBodyH;
+          ? 0.98
+          : 0.78;
+  const bodyH = konfLines.length > 0 ? Math.max(2.1, totalBodyH - noteH - 0.14) : totalBodyH;
 
   if (opts.items.length === 0) {
     slide.addText(opts.emptyFallback || 'Belum ada catatan pembahasan.', {
@@ -208,9 +240,13 @@ function addStyledNarrativePanel(
   } else {
     const [tNormal, tCompact] = opts.denseThreshold ?? [620, 880];
     const effectiveThresholds =
-      konfLines.length >= 4 ? [Math.round(tNormal * 0.72), Math.round(tCompact * 0.72)] : [tNormal, tCompact];
-    const { fontSize, paraSpaceAfter } = computeBoxTypography(
+      konfLines.length > 0
+        ? [Math.round(tNormal * 0.78), Math.round(tCompact * 0.78)]
+        : [tNormal, tCompact];
+    const { fontSize, paraSpaceAfter, lineSpacingMultiple } = computeFitTypography(
       opts.items,
+      bodyW,
+      bodyH,
       effectiveThresholds[0],
       effectiveThresholds[1]
     );
@@ -227,13 +263,14 @@ function addStyledNarrativePanel(
       h: bodyH,
       align: 'left',
       valign: 'top',
-      lineSpacingMultiple: 1.15,
+      fit: 'shrink',
+      lineSpacingMultiple,
       margin: [2, 6, 4, 6],
     });
   }
 
   if (konfLines.length > 0) {
-    const noteY = bodyY + bodyH + 0.08;
+    const noteY = bodyY + bodyH + 0.12;
     slide.addShape('rect', {
       x: bodyX,
       y: noteY,
